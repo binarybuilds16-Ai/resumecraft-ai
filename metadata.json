@@ -1,0 +1,6 @@
+{
+  "name": "ResumeCraft AI",
+  "description": "Create professional, ATS-friendly resumes with 50 templates, multimodal English import, live editing, ATS health checks, and PDF/Word exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,403 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isStrList(val, maxItems) {
+      return val is list
+        && val.size() <= maxItems
+        && (val.size() == 0 || val[0] is string);
+    }
+
+    function isHexColor(val) {
+      return val is string && val.size() >= 4 && val.size() <= 9 && val.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isSafeOptHttpUrl(data, key, maxLen) {
+      return !(key in data)
+        || (data[key] is string
+          && data[key].size() <= maxLen
+          && (data[key] == '' || data[key].matches('^https?://.*')));
+    }
+
+    // Entity validation blueprints (synchronized with firebase-blueprint.json)
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'theme', 'aiConsent', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'theme', 'goal',
+          'aiConsent', 'aiUsageDate', 'aiUsageCount', 'lastResumeId', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && isStr(data.displayName, 0, 120)
+        && isStr(data.email, 0, 254)
+        && data.theme in ['light', 'dark', 'system']
+        && (!('goal' in data) || data.goal in ['fresher', 'early_career', 'clinical_research', 'switching', 'academic'])
+        && data.aiConsent is bool
+        && isOptStr(data, 'aiUsageDate', 16)
+        && (!('aiUsageCount' in data) || (data.aiUsageCount is number && data.aiUsageCount >= 0 && data.aiUsageCount <= 1000))
+        && isOptStr(data, 'lastResumeId', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResume(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'favourite', 'templateId', 'design',
+          'sectionOrder', 'hiddenSections', 'content', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'favourite', 'templateId', 'design',
+          'sectionOrder', 'hiddenSections', 'content', 'jobDescriptionId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && isStr(data.title, 1, 140)
+        && data.favourite is bool
+        && isStr(data.templateId, 2, 40)
+        && data.templateId.matches('^[a-z0-9][a-z0-9_\\-]{1,39}$')
+        && data.design is map
+        && data.design.keys().hasAll(['font', 'fontSize', 'accent', 'spacing', 'pageLimit'])
+        && data.design.keys().hasOnly([
+          'font', 'fontSize', 'accent', 'spacing', 'pageLimit', 'paperSize',
+          'headerAlign', 'bodyAlign', 'boldHeadings', 'boldTitles',
+          'italicSubtitles', 'underlineHeadings', 'showPhoto', 'photoShape'
+        ])
+        && isStr(data.design.font, 1, 60)
+        && data.design.fontSize is number && data.design.fontSize >= 8 && data.design.fontSize <= 14
+        && isHexColor(data.design.accent)
+        && data.design.spacing in ['compact', 'normal', 'relaxed']
+        && (data.design.pageLimit in [1, 2, 'auto'])
+        && (!('paperSize' in data.design) || data.design.paperSize in ['A4', 'LETTER'])
+        && (!('headerAlign' in data.design) || data.design.headerAlign in ['left', 'center', 'right'])
+        && (!('bodyAlign' in data.design) || data.design.bodyAlign in ['left', 'justify'])
+        && (!('boldHeadings' in data.design) || data.design.boldHeadings is bool)
+        && (!('boldTitles' in data.design) || data.design.boldTitles is bool)
+        && (!('italicSubtitles' in data.design) || data.design.italicSubtitles is bool)
+        && (!('underlineHeadings' in data.design) || data.design.underlineHeadings is bool)
+        && (!('showPhoto' in data.design) || data.design.showPhoto is bool)
+        && (!('photoShape' in data.design) || data.design.photoShape in ['circle', 'rounded', 'square'])
+        && isStrList(data.sectionOrder, 20)
+        && isStrList(data.hiddenSections, 20)
+        && data.content is map
+        && isOptStr(data, 'jobDescriptionId', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVersion(data, uid, resumeId) {
+      return data.keys().hasAll(['ownerId', 'resumeId', 'label', 'snapshot', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'resumeId', 'label', 'snapshot', 'createdAt'])
+        && data.ownerId == uid
+        && data.resumeId == resumeId
+        && isValidId(data.ownerId)
+        && isValidId(data.resumeId)
+        && isStr(data.label, 1, 140)
+        && data.snapshot is map
+        && data.createdAt is timestamp;
+    }
+
+    function isValidClaim(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'type', 'title', 'origin', 'confidence',
+          'status', 'linkedClaimIds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'type', 'title', 'subtitle', 'dateRange', 'details',
+          'sourceId', 'sourceName', 'sourceSnippet', 'origin', 'confidence',
+          'status', 'linkedClaimIds', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && data.type in ['role', 'education', 'project', 'skill', 'achievement', 'certification', 'publication', 'language', 'other']
+        && isStr(data.title, 1, 180)
+        && isOptStr(data, 'subtitle', 180)
+        && isOptStr(data, 'dateRange', 80)
+        && isOptStr(data, 'details', 2000)
+        && isOptStr(data, 'sourceId', 128)
+        && isOptStr(data, 'sourceName', 180)
+        && isOptStr(data, 'sourceSnippet', 1000)
+        && data.origin in ['user_stated', 'extracted', 'ai_suggested']
+        && data.confidence in ['high', 'medium', 'low']
+        && data.status in ['unverified', 'confirmed']
+        && isStrList(data.linkedClaimIds, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSource(data, uid) {
+      return data.keys().hasAll(['ownerId', 'fileName', 'mimeType', 'textHash', 'uploadedAt'])
+        && data.keys().hasOnly(['ownerId', 'fileName', 'mimeType', 'textHash', 'uploadedAt'])
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && isStr(data.fileName, 1, 200)
+        && isStr(data.mimeType, 1, 120)
+        && isStr(data.textHash, 1, 128)
+        && data.uploadedAt is timestamp;
+    }
+
+    function isValidJobMatch(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'resumeId', 'title', 'description',
+          'matchPercent', 'matchedKeywords', 'missingKeywords', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'resumeId', 'title', 'company', 'description',
+          'matchPercent', 'matchedKeywords', 'missingKeywords', 'createdAt'
+        ])
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && isValidId(data.resumeId)
+        && isStr(data.title, 1, 160)
+        && isOptStr(data, 'company', 160)
+        && isStr(data.description, 1, 15000)
+        && data.matchPercent is number && data.matchPercent >= 0 && data.matchPercent <= 100
+        && isStrList(data.matchedKeywords, 100)
+        && isStrList(data.missingKeywords, 100)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSlug(slug) {
+      return slug is string
+        && slug.size() >= 3
+        && slug.size() <= 64
+        && slug.matches('^[a-z0-9][a-z0-9\\-]{1,62}[a-z0-9]$');
+    }
+
+    function isValidApplication(data, uid) {
+      return data.keys().hasAll(['ownerId', 'company', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'company', 'role', 'location', 'jobUrl', 'status',
+          'appliedDate', 'deadlineDate', 'reminderNote', 'notes',
+          'sourceResumeId', 'frozenResume', 'frozenAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && isStr(data.company, 1, 160)
+        && isStr(data.role, 1, 160)
+        && isOptStr(data, 'location', 120)
+        && isSafeOptHttpUrl(data, 'jobUrl', 400)
+        && data.status in ['saved', 'applied', 'interviewing', 'offer', 'rejected', 'withdrawn']
+        && isOptStr(data, 'appliedDate', 30)
+        && isOptStr(data, 'deadlineDate', 30)
+        && isOptStr(data, 'reminderNote', 240)
+        && isOptStr(data, 'notes', 2000)
+        && isOptStr(data, 'sourceResumeId', 128)
+        && (!('frozenResume' in data) || data.frozenResume is map)
+        && (!('frozenAt' in data) || data.frozenAt is number)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolio(data, slug, uid) {
+      return data.keys().hasAll([
+          'slug', 'ownerId', 'published', 'recruiterModeDefault',
+          'showEmail', 'showPhone', 'accent', 'resumeSnapshot', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'ownerId', 'published', 'recruiterModeDefault',
+          'showEmail', 'showPhone', 'accent', 'headline', 'bio',
+          'sourceResumeId', 'resumeSnapshot', 'createdAt', 'updatedAt'
+        ])
+        && data.slug == slug
+        && isValidSlug(data.slug)
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && data.published is bool
+        && data.recruiterModeDefault is bool
+        && data.showEmail is bool
+        && data.showPhone is bool
+        && isHexColor(data.accent)
+        && isOptStr(data, 'headline', 180)
+        && isOptStr(data, 'bio', 1500)
+        && isOptStr(data, 'sourceResumeId', 128)
+        && data.resumeSnapshot is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // User profile (PII strictly isolated to verified owner)
+    match /users/{uid} {
+      allow get: if isVerifiedOwner(uid) && isValidId(uid);
+      allow list: if false;
+      allow create: if isVerifiedOwner(uid)
+        && isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(uid)
+        && isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'theme', 'goal', 'aiConsent', 'lastResumeId', 'updatedAt']);
+      allow delete: if isVerifiedOwner(uid) && isValidId(uid);
+
+      // Resumes subcollection
+      match /resumes/{resumeId} {
+        allow get: if isVerifiedOwner(uid) && isValidId(resumeId);
+        allow list: if isVerifiedOwner(uid) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid)
+          && isValidId(resumeId)
+          && isValidResume(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(uid)
+          && isValidId(resumeId)
+          && isValidResume(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['favourite', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'favourite', 'templateId', 'design',
+              'sectionOrder', 'hiddenSections', 'content', 'jobDescriptionId', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(uid) && isValidId(resumeId);
+
+        // Resume version snapshots (immutable once created)
+        match /versions/{versionId} {
+          allow get: if isVerifiedOwner(uid) && isValidId(resumeId) && isValidId(versionId);
+          allow list: if isVerifiedOwner(uid) && resource.data.ownerId == request.auth.uid;
+          allow create: if isVerifiedOwner(uid)
+            && isValidId(resumeId)
+            && isValidId(versionId)
+            && isValidVersion(incoming(), uid, resumeId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(uid)/resumes/$(resumeId));
+          allow update: if false;
+          allow delete: if isVerifiedOwner(uid) && isValidId(resumeId) && isValidId(versionId);
+        }
+      }
+
+      // Career Brain claims subcollection
+      match /claims/{claimId} {
+        allow get: if isVerifiedOwner(uid) && isValidId(claimId);
+        allow list: if isVerifiedOwner(uid) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid)
+          && isValidId(claimId)
+          && isValidClaim(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(uid)
+          && isValidId(claimId)
+          && isValidClaim(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'confidence', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'type', 'title', 'subtitle', 'dateRange', 'details',
+              'status', 'confidence', 'linkedClaimIds', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(uid) && isValidId(claimId);
+      }
+
+      // Imported sources subcollection (immutable metadata)
+      match /sources/{sourceId} {
+        allow get: if isVerifiedOwner(uid) && isValidId(sourceId);
+        allow list: if isVerifiedOwner(uid) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid)
+          && isValidId(sourceId)
+          && isValidSource(incoming(), uid)
+          && incoming().uploadedAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(uid) && isValidId(sourceId);
+      }
+
+      // Saved job description matches
+      match /jobs/{jobId} {
+        allow get: if isVerifiedOwner(uid) && isValidId(jobId);
+        allow list: if isVerifiedOwner(uid) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid)
+          && isValidId(jobId)
+          && isValidJobMatch(incoming(), uid)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(uid) && isValidId(jobId);
+      }
+
+      // Tracked job applications + frozen submitted resume locker
+      match /applications/{applicationId} {
+        allow get: if isVerifiedOwner(uid) && isValidId(applicationId);
+        allow list: if isVerifiedOwner(uid) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid)
+          && isValidId(applicationId)
+          && isValidApplication(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(uid)
+          && isValidId(applicationId)
+          && isValidApplication(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          // Frozen resume locker immutability: once frozen, cannot be altered
+          && (!('frozenResume' in existing()) || incoming().frozenResume == existing().frozenResume);
+        allow delete: if isVerifiedOwner(uid) && isValidId(applicationId);
+      }
+    }
+
+    // Shareable public portfolio websites (public direct get ONLY when published; no public listing)
+    match /portfolios/{slug} {
+      allow get: if isValidSlug(slug)
+        && (resource == null || existing().published == true || isVerifiedOwner(existing().ownerId));
+      allow list: if request.auth != null
+        && request.auth.token.email_verified == true
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidSlug(slug)
+        && isVerifiedOwner(incoming().ownerId)
+        && isValidPortfolio(incoming(), slug, request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidSlug(slug)
+        && isVerifiedOwner(existing().ownerId)
+        && isValidPortfolio(incoming(), slug, existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidSlug(slug) && isVerifiedOwner(existing().ownerId);
+    }
+  }
+}

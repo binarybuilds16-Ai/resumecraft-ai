@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to **ResumeCraft AI** follow [Semantic Versioning](https://semver.org/).
+
+## [2.0.1] — Local Windows Initialization, Security Audit & Doc Sync (2026-12-18)
+
+### Added
+- Created `AGENTS.md` and `.agent/rules/resumecraft-rules.md` with permanent workspace rules and product invariants.
+- Created `PROJECT_STATUS.md` and `ROADMAP.md` reflecting verified implementation status and ₹0-budget cutover plan.
+- Expanded `.env.example` (clearly separating optional local defaults vs production-mandatory secrets) and hardened `.gitignore` (blocking keys, keystores, service accounts, logs, and `.aistudio/`).
+
+### Fixed
+- **Admin session signing key** (`server/security.ts`): Replaced static fallback `'resumecraft-dev-ephemeral-session-key'` with a cryptographically random per-process seed when no secret env var is set.
+- **Supabase JWT verification** (`server/security.ts`): Enforced explicit `email_verified === true` (or `email_confirmed_at`) and rejected non-`authenticated` `role` claims when present.
+- **CORS tightening** (`server/security.ts`, `workers/api/src/index.ts`): Removed overly broad `*.run.app` and `*.pages.dev` origin wildcards; deploy origins must be listed via `APP_URL` or `ALLOWED_ORIGINS`.
+- **Supabase table/column parity** (`server/platformStore.ts`, `workers/api/src/index.ts`): Fixed `credit_ledger` → `credit_transactions`, `admin_audit_logs` → `audit_logs`, `feedback_tickets.uid` → `user_id`, and guarded non-UUID IDs to prevent guaranteed-400 Postgres sync requests.
+- **ORCID URL validation** (`workers/api/src/index.ts`): Validated `http(s)` scheme on `work.url` before returning to clients.
+- **Google AI Studio decoupling** (`server/ai/providers.ts`, `server/adminRoutes.ts`): Replaced `aistudio-build` User-Agent header with `resumecraft-ai/2.0.0` and made admin runtime label dynamic.
+- **Admin credit adjustment idempotency** (`server/adminRoutes.ts`): Added optional `idempotencyKey` support to `/api/v1/admin/users`.
+- **Mobile header overflow & a11y** (`src/layouts/PublicLayout.tsx`, `src/pages/LandingPage.tsx`, `src/pages/BuilderPage.tsx`, `src/layouts/AppLayout.tsx`): Wrapped desktop header CTA button inside `<span className="hidden sm:inline-flex">` so `Button`'s `inline-flex` no longer overrides `hidden` at mobile widths, scaled mobile `BrandLogo` (`h-7 sm:h-8`), added `min-w-0` to hero grid columns, widened mobile Builder title input slightly, and added `aria-label` to icon-only Search/Health/Job Match/Versions buttons.
+- **PWA precache bloat** (`vite.config.ts`): Added `globIgnores: ['assets/aistudio/**']` so unreferenced AI Studio reference images/screenshots are no longer precached into every user's browser service worker.
+- **Dependency conflict** (`package.json`): Bumped `esbuild` from `^0.25.0` to `^0.28.0` to satisfy `vite@8.4.4` peer dependency (`^0.27.0 || ^0.28.0`) under strict npm resolution.
+- **Documentation sync** (`CODEBASE_GUIDE.md`): Removed stale reference to nonexistent `src/components/CurrencySelector.tsx` and documented actual module layout.
+
+---
+
+## [2.0.0] — Production Infrastructure & Deployment Upgrade
+
+### Added
+- **Multi-Provider AI Gateway** (`server/aiGateway.ts`): Gemini primary (`gemini-4-hydrogen` + lightweight `gemini-3.5-flash-lite`) with Groq, OpenRouter, and Cloudflare Workers AI fallbacks, circuit breakers, timeouts, bounded retries, SHA-256 response cache, in-flight deduplication, concurrency cap, and global daily ₹0 budget cap.
+- **Centralized Platform Control Plane** (`server/platformStore.ts`, `server/adminRoutes.ts`, `src/pages/AdminDashboardPage.tsx`): Server-authorized Admin Panel (`/app/admin`) protected by Firebase/Supabase JWT verification, `ADMIN_EMAILS` allowlist, and RFC 6238 TOTP MFA step-up session tokens.
+- **Unified Monetization & Atomic Credit Wallet** (`server/billingService.ts`, `src/pages/UpgradePage.tsx`): Row/mutex-locked idempotent AI credit ledger, Razorpay Test Mode order creation + HMAC-SHA256 verification + signed webhooks, purchase restoration, and Google Play Billing verification endpoint contract.
+- **AdSense Wrapper** (`src/components/AdSlot.tsx`): Feature-flagged, disabled by default, auto-hidden for Pro/Ad-Free users.
+- **Supabase Production Migrations** (`supabase/migrations/001–003`): Full normalized PostgreSQL schema, Row Level Security on all 17 tables, private storage bucket policies, transactional credit wallet RPCs, and optimistic-concurrency cross-device sync RPC.
+- **Cloudflare Deployment Layer** (`workers/api/`, `public/_headers`, `public/_redirects`): Production Cloudflare Workers edge API and Cloudflare Pages CDN/security headers.
+- **GitHub Actions CI/CD** (`.github/workflows/ci.yml`, `deploy-staging.yml`, `deploy-production.yml`, `android-release.yml`).
+- **Documentation & Automated Load/Security Verification** (`docs/PRODUCTION_SETUP_GUIDE.md`, `docs/ANDROID_API_CONTRACT.md`, `IMPLEMENTATION_CHECKLIST.md`, `scripts/verify-production.ts`).
+
+### Security
+- Added strict Origin/CORS allowlist on `/api/*` routes.
+- Added prompt-injection delimiter isolation (`<user_content>`) and control-character sanitization.
+- Sanitized external ORCID publication URLs against dangerous schemes and private SSRF hosts.
+- Switched client IP detection to trusted Cloudflare/proxy headers and added PII-redacted structured logging.
+- Updated PWA manifest description to remove legacy phrasing.

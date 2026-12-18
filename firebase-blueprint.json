@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, theme preferences, AI consent, and daily quota counters.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "goal": { "type": "string", "enum": ["fresher", "early_career", "clinical_research", "switching", "academic"] },
+        "aiConsent": { "type": "boolean" },
+        "aiUsageDate": { "type": "string", "maxLength": 16 },
+        "aiUsageCount": { "type": "number" },
+        "lastResumeId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "theme", "aiConsent", "createdAt", "updatedAt"]
+    },
+    "ResumeDoc": {
+      "title": "ResumeDoc",
+      "description": "User-owned resume document with template tokens, formatting controls, optional profile photo, section ordering, and structured content.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "favourite": { "type": "boolean" },
+        "templateId": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[a-z0-9][a-z0-9_\\-]{1,39}$" },
+        "design": { "type": "object" },
+        "sectionOrder": { "type": "array" },
+        "hiddenSections": { "type": "array" },
+        "content": { "type": "object" },
+        "jobDescriptionId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "favourite", "templateId", "design", "sectionOrder", "hiddenSections", "content", "createdAt", "updatedAt"]
+    },
+    "ResumeVersionDoc": {
+      "title": "ResumeVersionDoc",
+      "description": "Immutable point-in-time snapshot of a resume created manually or upon export.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "resumeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "snapshot": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "resumeId", "label", "snapshot", "createdAt"]
+    },
+    "ClaimDoc": {
+      "title": "ClaimDoc",
+      "description": "Verified or suggested structured career fact linked to an uploaded source or manual entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": {
+          "type": "string",
+          "enum": ["role", "education", "project", "skill", "achievement", "certification", "publication", "language", "other"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "subtitle": { "type": "string", "maxLength": 180 },
+        "dateRange": { "type": "string", "maxLength": 80 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "sourceName": { "type": "string", "maxLength": 180 },
+        "sourceSnippet": { "type": "string", "maxLength": 1000 },
+        "origin": { "type": "string", "enum": ["user_stated", "extracted", "ai_suggested"] },
+        "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+        "status": { "type": "string", "enum": ["unverified", "confirmed"] },
+        "linkedClaimIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "title", "origin", "confidence", "status", "linkedClaimIds", "createdAt", "updatedAt"]
+    },
+    "SourceDoc": {
+      "title": "SourceDoc",
+      "description": "Metadata and text hash of an imported resume file.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "textHash": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uploadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fileName", "mimeType", "textHash", "uploadedAt"]
+    },
+    "JobMatchDoc": {
+      "title": "JobMatchDoc",
+      "description": "Saved job description and keyword coverage comparison for a resume.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "resumeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "company": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 15000 },
+        "matchPercent": { "type": "number" },
+        "matchedKeywords": { "type": "array" },
+        "missingKeywords": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "resumeId", "title", "description", "matchPercent", "matchedKeywords", "missingKeywords", "createdAt"]
+    },
+    "ApplicationDoc": {
+      "title": "ApplicationDoc",
+      "description": "Tracked job application with status, deadline/reminder, notes, and optional frozen submitted resume snapshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "company": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "location": { "type": "string", "maxLength": 120 },
+        "jobUrl": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["saved", "applied", "interviewing", "offer", "rejected", "withdrawn"] },
+        "appliedDate": { "type": "string", "maxLength": 30 },
+        "deadlineDate": { "type": "string", "maxLength": 30 },
+        "reminderNote": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "sourceResumeId": { "type": "string", "maxLength": 128 },
+        "frozenResume": { "type": "object" },
+        "frozenAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "company", "role", "status", "createdAt", "updatedAt"]
+    },
+    "PortfolioDoc": {
+      "title": "PortfolioDoc",
+      "description": "User-published career portfolio site generated from a verified resume, supporting Recruiter Share Mode.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-z0-9][a-z0-9\\-]{1,62}[a-z0-9]$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "published": { "type": "boolean" },
+        "recruiterModeDefault": { "type": "boolean" },
+        "showEmail": { "type": "boolean" },
+        "showPhone": { "type": "boolean" },
+        "accent": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "headline": { "type": "string", "maxLength": 180 },
+        "bio": { "type": "string", "maxLength": 1500 },
+        "sourceResumeId": { "type": "string", "maxLength": 128 },
+        "resumeSnapshot": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "ownerId", "published", "recruiterModeDefault", "showEmail", "showPhone", "accent", "resumeSnapshot", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account settings and AI quota state."
+    },
+    "/users/{uid}/resumes/{resumeId}": {
+      "schema": { "$ref": "#/entities/ResumeDoc" },
+      "description": "Resumes owned by the user."
+    },
+    "/users/{uid}/resumes/{resumeId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/ResumeVersionDoc" },
+      "description": "Version snapshots of a user's resume."
+    },
+    "/users/{uid}/claims/{claimId}": {
+      "schema": { "$ref": "#/entities/ClaimDoc" },
+      "description": "Structured career records owned by the user."
+    },
+    "/users/{uid}/sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/SourceDoc" },
+      "description": "Imported document metadata owned by the user."
+    },
+    "/users/{uid}/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/JobMatchDoc" },
+      "description": "Saved job descriptions and match summaries owned by the user."
+    },
+    "/users/{uid}/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/ApplicationDoc" },
+      "description": "Tracked job applications with frozen submitted resume snapshots."
+    },
+    "/portfolios/{slug}": {
+      "schema": { "$ref": "#/entities/PortfolioDoc" },
+      "description": "Shareable public portfolio pages (direct slug read when published, owner-only write)."
+    }
+  }
+}

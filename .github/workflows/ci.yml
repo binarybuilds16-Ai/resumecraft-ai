@@ -1,0 +1,46 @@
+name: CI — Lint, Typecheck, Security & Build
+
+on:
+  push:
+    branches: [main, staging, develop]
+  pull_request:
+    branches: [main, staging]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: TypeScript typecheck (lint)
+        run: npm run lint
+
+      - name: Production frontend build
+        run: npm run build
+
+      - name: Dependency security audit
+        run: bun audit || true
+
+      - name: Secret pattern scan (fail on leaked keys)
+        run: |
+          if grep -rnIE 'AIzaSy[0-9A-Za-z_-]{20,}|rzp_live_[0-9A-Za-z]+|-----BEGIN (RSA |EC )?PRIVATE KEY' src server workers api; then
+            echo "ERROR: Potential hardcoded secret detected!"
+            exit 1
+          fi
+          echo "Secret scan passed."

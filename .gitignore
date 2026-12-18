@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Build & Generated Outputs
+build/
+dist/
+coverage/
+server.js
+*.tsbuildinfo
+
+# Logs & OS Artifacts
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*service-account*.json
+*credentials*.json
+
+# Local Runtime State & Tool Caches
+.runtime-state/
+.firebase/
+.vercel/
+.wrangler/
+.cache/
+
+# Exported AI Studio Scratch Artifacts (excluded from clean git checkpoints)
+.aistudio/

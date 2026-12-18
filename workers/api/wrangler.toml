@@ -1,0 +1,26 @@
+name = "resumecraft-api"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[vars]
+APP_ENV = "production"
+API_VERSION = "v1"
+ADMIN_EMAILS = "binarybuilds16@gmail.com"
+AI_DAILY_QUOTA_GUEST = "3"
+AI_DAILY_QUOTA_FREE = "20"
+AI_DAILY_QUOTA_PRO = "100"
+
+# Bind Cloudflare Workers AI (10,000 Neurons/day included on Free Tier)
+[ai]
+binding = "AI"
+
+# Optional KV Namespace for edge caching & distributed rate limiting (uncomment after `wrangler kv namespace create`)
+# [[kv_namespaces]]
+# binding = "EDGE_CACHE"
+# id = "<REPLACE_WITH_KV_ID>"
+
+[env.staging]
+name = "resumecraft-api-staging"
+[env.staging.vars]
+APP_ENV = "staging"

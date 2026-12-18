@@ -1,0 +1,558 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #F9F9F6;
+  --surface: #FFFFFF;
+  --surface-subtle: #F2F2EC;
+  --ink: #14161A;
+  --ink-hover: #272B33;
+  --muted: #525866;
+  --line: #E4E4DC;
+  --line-strong: #C9C9BE;
+  --accent: #0F6B4F;
+  --accent-hover: #0B5A41;
+  --accent-soft: #E3F1EA;
+  --accent-ink: #0B5A41;
+  --warn-soft: #FBEFD5;
+  --warn-ink: #7A4A00;
+  --neutral-soft: #ECECE6;
+  --neutral-ink: #3E424B;
+  --danger: #B42318;
+  --danger-soft: #FDECEA;
+  --dark-bg: #111418;
+  --dark-surface: #1A1E25;
+  --dark-line: #2A303B;
+  --dark-muted: #B6BCC8;
+  --radius-card: 20px;
+  --radius-pill: 999px;
+  --radius-input: 12px;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0B0D10;
+  --surface: #14171D;
+  --surface-subtle: #1B1F27;
+  --ink: #F3F4F6;
+  --ink-hover: #FFFFFF;
+  --muted: #A3AAB8;
+  --line: #252A34;
+  --line-strong: #394050;
+  --accent: #22A077;
+  --accent-hover: #2BB88A;
+  --accent-soft: #102B22;
+  --accent-ink: #84E6C3;
+  --warn-soft: #2E220D;
+  --warn-ink: #F6C873;
+  --neutral-soft: #20252F;
+  --neutral-ink: #D5D9E2;
+  --danger: #F16A61;
+  --danger-soft: #311716;
+  --dark-bg: #11141A;
+  --dark-surface: #181C24;
+  --dark-line: #2A303D;
+  --dark-muted: #AEB5C3;
+}
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg);
+    color: var(--ink);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Fraunces', Georgia, serif;
+    text-wrap: balance;
+  }
+
+  .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  select option {
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep resume preview thumbnails paint-contained without hiding offscreen page sections */
+.cv-section {
+  position: relative;
+}
+
+.preview-contain {
+  contain: layout style paint;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #14161a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   ResumeCraft AI Brand Logo — Inline SVG + Pure CSS Entrance & Static Mode
+   Scoped strictly to .rc-logo; never touches site typography or global fonts.
+   ========================================================================== */
+
+.rc-logo {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.rc-logo-ink {
+  stroke: var(--ink);
+}
+
+.rc-logo-word-primary {
+  fill: var(--ink);
+}
+
+.dark .rc-logo-ink {
+  stroke: #FFFFFF;
+}
+
+.dark .rc-logo-word-primary {
+  fill: #FFFFFF;
+}
+
+.rc-logo-accent-stroke {
+  stroke: var(--accent);
+}
+
+.rc-logo-accent-fill,
+.rc-logo-word-ai {
+  fill: var(--accent);
+}
+
+/* Animated entrance (1.3s total, holds exact final frame) */
+.rc-logo:not(.is-static) .rc-logo-doc-outline {
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+  animation: rc-stroke-draw 0.50s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+.rc-logo:not(.is-static) .rc-logo-doc-fold {
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+  animation: rc-stroke-draw 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.34s both;
+}
+
+.rc-logo:not(.is-static) .rc-logo-line {
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+  animation-name: rc-line-draw;
+  animation-duration: 0.24s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.rc-logo:not(.is-static) .rc-logo-line-1 { animation-delay: 0.32s; }
+.rc-logo:not(.is-static) .rc-logo-line-2 { animation-delay: 0.37s; }
+.rc-logo:not(.is-static) .rc-logo-line-3 { animation-delay: 0.42s; }
+.rc-logo:not(.is-static) .rc-logo-line-4 { animation-delay: 0.47s; }
+.rc-logo:not(.is-static) .rc-logo-line-5 { animation-delay: 0.52s; }
+.rc-logo:not(.is-static) .rc-logo-line-6 { animation-delay: 0.57s; }
+
+.rc-logo:not(.is-static) .rc-logo-arrow-shaft {
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+  animation: rc-stroke-draw 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.54s both;
+}
+
+.rc-logo:not(.is-static) .rc-logo-arrow-head {
+  transform-box: fill-box;
+  transform-origin: 25% 75%;
+  animation: rc-head-pop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) 0.84s both;
+}
+
+.rc-logo:not(.is-static) .rc-logo-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rc-spark-pop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) 0.90s both;
+}
+
+.rc-logo:not(.is-static) .rc-logo-wordmark {
+  animation: rc-wordmark-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.88s both;
+}
+
+/* Static in-app mode: 100% still, pixel-identical to animated end frame */
+.rc-logo.is-static .rc-logo-doc-outline,
+.rc-logo.is-static .rc-logo-doc-fold,
+.rc-logo.is-static .rc-logo-line,
+.rc-logo.is-static .rc-logo-arrow-shaft,
+.rc-logo.is-static .rc-logo-arrow-head,
+.rc-logo.is-static .rc-logo-spark,
+.rc-logo.is-static .rc-logo-wordmark {
+  animation: none !important;
+  opacity: 1 !important;
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+  transform: none !important;
+}
+
+@keyframes rc-stroke-draw {
+  0% {
+    stroke-dashoffset: 102;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes rc-line-draw {
+  0% {
+    stroke-dashoffset: 102;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes rc-head-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rc-spark-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-32deg);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.16) rotate(7deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes rc-wordmark-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Splash screen smooth exit transition */
+.rc-splash-overlay {
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   Website-Wide Motion Tokens, Selective Glassmorphism & Micro-Interactions
+   Preserves 100% of locked theme colors (--bg, --surface, --ink, --accent)
+   and locked website fonts (Fraunces, Plus Jakarta Sans, IBM Plex Mono).
+   ========================================================================== */
+
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --shadow-card-hover: 0 12px 30px -14px rgba(20, 22, 26, 0.14), 0 2px 6px -2px rgba(20, 22, 26, 0.06);
+  --shadow-glass: 0 10px 28px -12px rgba(20, 22, 26, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --shadow-nav-scrolled: 0 6px 20px -12px rgba(20, 22, 26, 0.12);
+}
+
+.dark {
+  --shadow-card-hover: 0 16px 36px -14px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-glass: 0 14px 34px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-nav-scrolled: 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+}
+
+/* Sticky header anchor scroll offset (preserves fast native scrolling) */
+section[id],
+div[id],
+article[id] {
+  scroll-margin-top: 84px;
+}
+
+/* Selective Glassmorphism with solid-background fallback */
+.glass-nav {
+  background-color: var(--bg);
+  transition: background-color var(--dur-base) var(--ease-smooth),
+    border-color var(--dur-base) var(--ease-smooth),
+    box-shadow var(--dur-base) var(--ease-smooth);
+}
+
+.glass-nav.is-scrolled {
+  background-color: color-mix(in srgb, var(--bg) 96%, transparent);
+  box-shadow: var(--shadow-nav-scrolled);
+}
+
+.glass-app-bar {
+  background-color: var(--surface);
+  transition: background-color var(--dur-base) var(--ease-smooth),
+    box-shadow var(--dur-base) var(--ease-smooth);
+}
+
+.glass-app-bar.is-scrolled {
+  background-color: color-mix(in srgb, var(--surface) 97%, transparent);
+  box-shadow: var(--shadow-nav-scrolled);
+}
+
+.glass-surface {
+  background-color: var(--surface);
+  box-shadow: var(--shadow-glass);
+}
+
+.glass-overlay {
+  background-color: rgba(11, 13, 16, 0.56);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-overlay {
+    background-color: rgba(11, 13, 16, 0.44);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+}
+
+/* Subtle interactive card elevation & border illumination (hover-capable pointers only) */
+.card-interactive {
+  transition: transform var(--dur-base) var(--ease-out-expo),
+    border-color var(--dur-base) var(--ease-out-expo),
+    box-shadow var(--dur-base) var(--ease-out-expo),
+    background-color var(--dur-fast) var(--ease-smooth);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+/* Subtle animated underline for navigation and footer links */
+.nav-link-hover {
+  position: relative;
+}
+
+.nav-link-hover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1.5px;
+  border-radius: 999px;
+  background-color: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  transition: transform var(--dur-base) var(--ease-out-expo), opacity var(--dur-fast) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-link-hover:hover::after {
+    transform: scaleX(1);
+    opacity: 0.7;
+  }
+}
+
+/* Restrained ambient hero backdrop glow using existing theme accent (no heavy animation) */
+.hero-ambient-wash {
+  background-image:
+    radial-gradient(640px circle at 14% 12%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 64%),
+    radial-gradient(540px circle at 86% 24%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 62%);
+}
+
+.dark .hero-ambient-wash {
+  background-image:
+    radial-gradient(640px circle at 14% 12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 64%),
+    radial-gradient(540px circle at 86% 24%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 62%);
+}
+
+/* Smooth shimmer skeleton */
+.rc-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--neutral-soft);
+}
+
+.rc-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--surface) 55%, transparent) 50%,
+    transparent 100%
+  );
+  animation: rc-shimmer 1.6s infinite;
+}
+
+@keyframes rc-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Smooth FAQ <details> reveal */
+details[open] > .rc-accordion-body {
+  animation: rc-accordion-in 0.24s var(--ease-out-expo) both;
+}
+
+@keyframes rc-accordion-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Reduced motion overrides */
+@media (prefers-reduced-motion: reduce) {
+  .card-interactive:hover {
+    transform: none !important;
+  }
+  .rc-skeleton::after {
+    animation: none !important;
+  }
+  .rc-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* Smooth GPU-composited continuous horizontal marquee with soft edge fade */
+.rc-marquee-wrap {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+}
+
+.rc-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: rc-marquee-scroll var(--marquee-duration, 28s) linear infinite;
+}
+
+.rc-marquee-wrap:hover .rc-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes rc-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Subtle GPU-composited micro-interactions */
+.rc-icon-nudge {
+  transition: transform var(--dur-fast) var(--ease-out-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .rc-icon-nudge,
+  button:hover > .rc-icon-nudge,
+  a:hover > .rc-icon-nudge {
+    transform: translate3d(2px, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .rc-icon-nudge,
+  button:hover > .rc-icon-nudge,
+  a:hover > .rc-icon-nudge {
+    transform: none !important;
+  }
+}
+
+
+

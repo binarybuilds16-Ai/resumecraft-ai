@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0F6B4F" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ResumeCraft" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>ResumeCraft AI — Turn Anything Into a Professional Resume</title>
+    <meta
+      name="description"
+      content="Create professional, ATS-friendly resumes in minutes. Paste your career details, upload an existing resume, scan a document or speak in English."
+    />
+    <meta property="og:title" content="ResumeCraft AI — Turn Anything Into a Professional Resume" />
+    <meta
+      property="og:description"
+      content="Create professional, ATS-friendly resumes in minutes. Paste your career details, upload an existing resume, scan a document or speak in English."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ResumeCraft AI" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ResumeCraft AI — Turn Anything Into a Professional Resume" />
+    <meta
+      name="twitter:description"
+      content="Create professional, ATS-friendly resumes with 50 templates, live editing, ATS health checks, and PDF/Word exports."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ResumeCraft AI",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "All",
+        "description": "English-only AI resume builder with 50 structured templates, OCR document scanning, live editing, ATS health analysis, and PDF/Word exports.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('resumecraft_theme') || 'system';
+          var isDark =
+            pref === 'dark' ||
+            (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--bg)] text-[var(--ink)] antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--accent-ink)]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
