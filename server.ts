@@ -60,7 +60,16 @@ export function createApiApp() {
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', true);
+  const rawTrustProxy = (process.env.TRUST_PROXY || 'loopback').trim();
+  const trustProxySetting: boolean | number | string =
+    rawTrustProxy === 'true'
+      ? true
+      : rawTrustProxy === 'false'
+        ? false
+        : /^\d+$/.test(rawTrustProxy)
+          ? Number(rawTrustProxy)
+          : rawTrustProxy;
+  app.set('trust proxy', trustProxySetting);
 
   // Global security headers + telemetry counter + strict Origin allowlist on API routes
   app.use((req, res, next) => {
@@ -444,8 +453,8 @@ async function startServer() {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: hmrDisabled ? false : { server: httpServer },
-        ws: hmrDisabled ? false : undefined,
+        hmr: hmrDisabled ? false : true,
+        ws: hmrDisabled ? false : { server: httpServer },
       },
       appType: 'spa',
     });

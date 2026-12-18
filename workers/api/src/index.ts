@@ -263,6 +263,61 @@ function extractJsonObject(raw: string): unknown {
   }
 }
 
+async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function isUuid(val: string | undefined | null): boolean {
+  return Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+}
+
+function formatYearMonth(year?: string | null, month?: string | null): string {
+  if (!year) return '';
+  if (!month) return year;
+  const idx = Number(month) - 1;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return idx >= 0 && idx < 12 ? `${months[idx]} ${year}` : year;
+}
+
+function buildOrcidRange(
+  start?: { year?: { value?: string } | null; month?: { value?: string } | null } | null,
+  end?: { year?: { value?: string } | null; month?: { value?: string } | null } | null
+): string {
+  const s = formatYearMonth(start?.year?.value, start?.month?.value);
+  const e = formatYearMonth(end?.year?.value, end?.month?.value);
+  if (s && e) return `${s} – ${e}`;
+  if (s) return `${s} – Present`;
+  return e;
+}
+
+async function supabaseRestFetch(
+  env: Env,
+  path: string,
+  init: { method?: string; body?: unknown; prefer?: string } = {}
+): Promise<Response | null> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const base = env.SUPABASE_URL.replace(/\/+$/, '');
+  const headers: Record<string, string> = {
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    'Content-Type': 'application/json',
+  };
+  if (init.prefer) headers.Prefer = init.prefer;
+  return fetchWithTimeout(
+    `${base}/rest/v1${path}`,
+    {
+      method: init.method || 'GET',
+      headers,
+      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      redirect: 'error',
+    },
+    6000
+  );
+}
+
 async function syncFeedbackToSupabase(
   env: Env,
   row: { id: string; uid: string; email: string; category: string; subject: string; message: string }
@@ -573,95 +628,314 @@ export default {
       );
     }
 
-    // AI Quota check (Web + Native Android)
+    // AI Quota check (Web + Native Android — queries Supabase when configured)
     if ((url.pathname === '/api/v1/ai/quota' || url.pathname === '/api/ai/quota') && request.method === 'GET') {
       const verifiedUser = await verifyEdgeBearerToken(request.headers.get('Authorization'), env);
-      const limit = verifiedUser ? 20 : 3;
+      if (!verifiedUser) {
+        return jsonResponse(
+          {
+            ok: true,
+            usage: { used: 0, limit: 3 },
+            monthly: { used: 0, limit: 3 },
+            plan: 'guest',
+            creditsBalance: 0,
+          },
+          200,
+          origin || undefined
+        );
+      }
+
+      let plan: 'free' | 'pro' = 'free';
+      let creditsBalance = 0;
+      let usedToday = 0;
+      let usedMonth = 0;
+
+      if (isUuid(verifiedUser.uid) && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+          const dayStart = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
+          const monthStart = `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`;
+          const [profRes, walletRes, dayRes, monthRes] = await Promise.all([
+            supabaseRestFetch(env, `/profiles?id=eq.${verifiedUser.uid}&select=plan`),
+            supabaseRestFetch(env, `/ai_credit_wallets?user_id=eq.${verifiedUser.uid}&select=balance`),
+            supabaseRestFetch(
+              env,
+              `/ai_usage_logs?user_id=eq.${verifiedUser.uid}&created_at=gte.${encodeURIComponent(dayStart)}&select=id`,
+              { prefer: 'count=exact' }
+            ),
+            supabaseRestFetch(
+              env,
+              `/ai_usage_logs?user_id=eq.${verifiedUser.uid}&created_at=gte.${encodeURIComponent(monthStart)}&select=id`,
+              { prefer: 'count=exact' }
+            ),
+          ]);
+          if (profRes?.ok) {
+            const rows = (await profRes.json()) as Array<{ plan?: string }>;
+            if (rows[0]?.plan === 'pro') plan = 'pro';
+          }
+          if (walletRes?.ok) {
+            const rows = (await walletRes.json()) as Array<{ balance?: number }>;
+            if (typeof rows[0]?.balance === 'number') creditsBalance = rows[0].balance;
+          }
+          const parseCount = (r: Response | null): number => {
+            const cr = r?.headers.get('content-range');
+            const total = cr?.split('/')[1];
+            const n = total ? Number(total) : 0;
+            return Number.isFinite(n) ? n : 0;
+          };
+          usedToday = parseCount(dayRes);
+          usedMonth = parseCount(monthRes);
+        } catch {
+          // Graceful fallback to safe defaults if Supabase is temporarily unreachable
+        }
+      }
+
+      const limit = plan === 'pro' ? 100 : 20;
+      const monthlyLimit = plan === 'pro' ? 1500 : 250;
       return jsonResponse(
         {
           ok: true,
-          usage: { used: 0, limit },
-          plan: 'free',
-          creditsBalance: 0,
+          usage: { used: usedToday, limit },
+          monthly: { used: usedMonth, limit: monthlyLimit },
+          plan,
+          creditsBalance,
         },
         200,
         origin || undefined
       );
     }
 
-    // External Public Profile Importers (GitHub + ORCID)
+    // Credit Wallet & Entitlement Read (/api/v1/wallet — Web + Native Android)
+    if (url.pathname === '/api/v1/wallet' && request.method === 'GET') {
+      const verifiedUser = await verifyEdgeBearerToken(request.headers.get('Authorization'), env);
+      if (!verifiedUser) {
+        return jsonResponse({ ok: false, code: 'UNAUTHORIZED', message: 'Sign in required.' }, 401, origin || undefined);
+      }
+      let plan: 'free' | 'pro' = 'free';
+      let adFree = false;
+      let balance = 0;
+      let lifetimePurchased = 0;
+      let lifetimeSpent = 0;
+      let ledger: Array<{ id: string; delta: number; balanceAfter: number; reason: string; createdAt: number }> = [];
+
+      if (isUuid(verifiedUser.uid) && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+          const [profRes, walletRes, txRes] = await Promise.all([
+            supabaseRestFetch(env, `/profiles?id=eq.${verifiedUser.uid}&select=plan,ad_free`),
+            supabaseRestFetch(
+              env,
+              `/ai_credit_wallets?user_id=eq.${verifiedUser.uid}&select=balance,lifetime_purchased,lifetime_spent`
+            ),
+            supabaseRestFetch(
+              env,
+              `/credit_transactions?user_id=eq.${verifiedUser.uid}&order=created_at.desc&limit=30&select=id,delta,balance_after,reason,created_at`
+            ),
+          ]);
+          if (profRes?.ok) {
+            const rows = (await profRes.json()) as Array<{ plan?: string; ad_free?: boolean }>;
+            if (rows[0]?.plan === 'pro') plan = 'pro';
+            adFree = Boolean(rows[0]?.ad_free);
+          }
+          if (walletRes?.ok) {
+            const rows = (await walletRes.json()) as Array<{
+              balance?: number;
+              lifetime_purchased?: number;
+              lifetime_spent?: number;
+            }>;
+            balance = rows[0]?.balance ?? 0;
+            lifetimePurchased = rows[0]?.lifetime_purchased ?? 0;
+            lifetimeSpent = rows[0]?.lifetime_spent ?? 0;
+          }
+          if (txRes?.ok) {
+            const rows = (await txRes.json()) as Array<{
+              id: string;
+              delta: number;
+              balance_after: number;
+              reason: string;
+              created_at: string;
+            }>;
+            ledger = rows.map((r) => ({
+              id: r.id,
+              delta: r.delta,
+              balanceAfter: r.balance_after,
+              reason: r.reason,
+              createdAt: Date.parse(r.created_at) || Date.now(),
+            }));
+          }
+        } catch {
+          // Graceful fallback if Supabase is temporarily unreachable
+        }
+      }
+
+      return jsonResponse(
+        {
+          ok: true,
+          plan,
+          adFree,
+          wallet: { balance, lifetimePurchased, lifetimeSpent, ledger },
+        },
+        200,
+        origin || undefined
+      );
+    }
+
+    // External Public Profile Importers (GitHub + ORCID — 100% parity with server/profileImporters.ts)
     if (
       (url.pathname === '/api/v1/import/github' || url.pathname === '/api/import/github') &&
       request.method === 'POST'
     ) {
       try {
         const body = (await request.json()) as { username?: string };
-        const username = (body?.username || '').trim().replace(/^@/, '');
+        const username = (body?.username || '')
+          .trim()
+          .replace(/^https?:\/\/(?:www\.)?github\.com\//i, '')
+          .replace(/^@/, '')
+          .replace(/\/+$/, '');
         if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(username)) {
-          return jsonResponse({ ok: false, message: 'Enter a valid GitHub username.' }, 400, origin || undefined);
+          return jsonResponse(
+            { ok: false, code: 'INVALID_USERNAME', message: 'Enter a valid GitHub username.' },
+            400,
+            origin || undefined
+          );
         }
         const [userRes, reposRes] = await Promise.all([
           fetchWithTimeout(
             `https://api.github.com/users/${encodeURIComponent(username)}`,
-            { headers: { 'User-Agent': 'ResumeCraft-Worker', Accept: 'application/vnd.github+json' } },
+            { headers: { 'User-Agent': 'ResumeCraft-Worker', Accept: 'application/vnd.github+json' }, redirect: 'error' },
             8000
           ),
           fetchWithTimeout(
-            `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=8`,
-            { headers: { 'User-Agent': 'ResumeCraft-Worker', Accept: 'application/vnd.github+json' } },
+            `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=15&type=owner`,
+            { headers: { 'User-Agent': 'ResumeCraft-Worker', Accept: 'application/vnd.github+json' }, redirect: 'error' },
             8000
           ),
         ]);
-        if (!userRes.ok) {
-          return jsonResponse({ ok: false, message: `GitHub user "${username}" not found.` }, 404, origin || undefined);
+        if (userRes.status === 404) {
+          return jsonResponse(
+            { ok: false, code: 'NOT_FOUND', message: `No public GitHub account was found for "${username}".` },
+            404,
+            origin || undefined
+          );
         }
-        const profile = (await userRes.json()) as {
-          login: string;
-          name?: string;
-          bio?: string;
-          html_url: string;
+        if (!userRes.ok || !reposRes.ok) {
+          return jsonResponse(
+            { ok: false, code: 'UPSTREAM_ERROR', message: 'GitHub API is temporarily unavailable or rate-limited.' },
+            502,
+            origin || undefined
+          );
+        }
+        const user = (await userRes.json()) as {
+          login?: string;
+          name?: string | null;
+          bio?: string | null;
+          location?: string | null;
+          email?: string | null;
         };
-        const repos = reposRes.ok
-          ? ((await reposRes.json()) as Array<{
-              name: string;
-              description?: string;
-              html_url: string;
-              language?: string;
-              fork?: boolean;
-              stargazers_count?: number;
-            }>)
-          : [];
-        const items = repos
-          .filter((r) => !r.fork)
-          .slice(0, 6)
-          .map((repo) => ({
+        const reposRaw = (await reposRes.json()) as Array<{
+          name: string;
+          fork?: boolean;
+          description?: string | null;
+          language?: string | null;
+          topics?: string[];
+          stargazers_count?: number;
+          html_url?: string;
+          created_at?: string;
+          pushed_at?: string;
+        }>;
+        const ownRepos = (Array.isArray(reposRaw) ? reposRaw : []).filter((r) => !r.fork).slice(0, 8);
+        const claims: Array<{
+          type: string;
+          title: string;
+          subtitle: string;
+          dateRange: string;
+          details: string;
+          sourceSnippet: string;
+          confidence: 'high' | 'medium' | 'low';
+        }> = [];
+        const languages = new Set<string>();
+        const rawLines: string[] = [
+          `GitHub Public Profile: https://github.com/${username}`,
+          user.name ? `Name: ${user.name}` : '',
+          user.location ? `Location: ${user.location}` : '',
+          user.bio ? `Bio: ${user.bio}` : '',
+          '',
+          'Public Repositories (non-fork):',
+        ].filter((l) => l !== '');
+
+        for (const repo of ownRepos) {
+          const startYear = repo.created_at ? repo.created_at.slice(0, 4) : '';
+          const endYear = repo.pushed_at ? repo.pushed_at.slice(0, 4) : '';
+          const dateRange =
+            startYear && endYear && startYear !== endYear ? `${startYear} – ${endYear}` : startYear || endYear;
+          if (repo.language) languages.add(repo.language);
+          const stackParts = [repo.language, ...(repo.topics || []).slice(0, 4)].filter(Boolean);
+          const safeRepoUrl = repo.html_url && /^https?:\/\//i.test(repo.html_url) ? repo.html_url : '';
+          const detailLines = [
+            repo.description ? repo.description.trim() : `Public repository built with ${repo.language || 'code'}.`,
+            repo.stargazers_count && repo.stargazers_count > 0
+              ? `GitHub repository (${repo.stargazers_count} stars): ${safeRepoUrl}`
+              : safeRepoUrl
+                ? `Repository URL: ${safeRepoUrl}`
+                : '',
+          ].filter(Boolean);
+          claims.push({
             type: 'project',
             title: repo.name,
-            subtitle: repo.language ? `${repo.language} · GitHub` : 'GitHub repository',
-            bullets: [
-              repo.description || `Open-source project "${repo.name}" maintained on GitHub.`,
-              ...(repo.stargazers_count && repo.stargazers_count > 0
-                ? [`Received ${repo.stargazers_count} stars on GitHub.`]
-                : []),
-            ],
-            tags: repo.language ? [repo.language] : [],
-            sourceUrl: repo.html_url,
-          }));
+            subtitle: stackParts.join(' · '),
+            dateRange,
+            details: detailLines.join('\n'),
+            sourceSnippet: `${safeRepoUrl || `github.com/${username}/${repo.name}`}${repo.description ? ` — ${repo.description}` : ''}`,
+            confidence: repo.description ? 'high' : 'medium',
+          });
+          rawLines.push(
+            `- ${repo.name} (${dateRange || 'date unknown'}) [${stackParts.join(', ') || 'No language tag'}]: ${repo.description || 'No description'}`
+          );
+        }
+
+        if (languages.size > 0) {
+          const langList = Array.from(languages).join(', ');
+          claims.push({
+            type: 'skill',
+            title: 'Languages observed in public GitHub repos',
+            subtitle: `github.com/${username}`,
+            dateRange: '',
+            details: langList,
+            sourceSnippet: `Primary languages across ${ownRepos.length} public repositories: ${langList}`,
+            confidence: 'medium',
+          });
+        }
+
+        const questions: string[] = [];
+        if (ownRepos.length === 0) {
+          questions.push('No original (non-fork) public repositories were found on this GitHub profile.');
+        } else if (ownRepos.some((r) => !r.description)) {
+          questions.push('Some repositories had no GitHub description—add your specific contribution and outcome before saving.');
+        }
+        const rawText = rawLines.join('\n');
         return jsonResponse(
           {
             ok: true,
-            profile: {
-              name: profile.name || profile.login,
-              bio: profile.bio || '',
-              url: profile.html_url,
+            result: {
+              personal: {
+                fullName: user.name || '',
+                email: user.email || '',
+                phone: '',
+                location: user.location || '',
+              },
+              rawText,
+              claims,
+              questions,
+              sourceMeta: {
+                fileName: `GitHub_${username}.json`,
+                mimeType: 'application/json',
+                textHash: await sha256Hex(rawText),
+              },
             },
-            items,
           },
           200,
           origin || undefined
         );
       } catch {
-        return jsonResponse({ ok: false, message: 'GitHub import failed.' }, 502, origin || undefined);
+        return jsonResponse({ ok: false, code: 'FETCH_FAILED', message: 'GitHub import failed.' }, 502, origin || undefined);
       }
     }
 
@@ -673,51 +947,168 @@ export default {
         const body = (await request.json()) as { orcidId?: string };
         const cleanId = (body?.orcidId || '')
           .trim()
-          .replace(/^https?:\/\/orcid\.org\//i, '')
+          .replace(/^https?:\/\/(?:www\.)?orcid\.org\//i, '')
+          .replace(/\/+$/, '')
           .toUpperCase();
         if (!/^\d{4}-\d{4}-\d{4}-\d{3}[0-9X]$/.test(cleanId)) {
           return jsonResponse(
-            { ok: false, message: 'Enter a valid ORCID iD (e.g. 0000-0002-1825-0097).' },
+            { ok: false, code: 'INVALID_ORCID', message: 'Enter a valid ORCID iD (e.g. 0000-0002-1825-0097).' },
             400,
             origin || undefined
           );
         }
         const orcidRes = await fetchWithTimeout(
-          `https://pub.orcid.org/v3.0/${encodeURIComponent(cleanId)}/works`,
-          { headers: { Accept: 'application/json' } },
+          `https://pub.orcid.org/v3.0/${encodeURIComponent(cleanId)}/record`,
+          { headers: { Accept: 'application/json', 'User-Agent': 'ResumeCraft-Worker' }, redirect: 'error' },
           8000
         );
-        if (!orcidRes.ok) {
-          return jsonResponse({ ok: false, message: 'ORCID record not found or private.' }, 404, origin || undefined);
+        if (orcidRes.status === 404) {
+          return jsonResponse(
+            { ok: false, code: 'NOT_FOUND', message: `No public ORCID record was found for "${cleanId}".` },
+            404,
+            origin || undefined
+          );
         }
-        const data = (await orcidRes.json()) as {
-          group?: Array<{
-            'work-summary'?: Array<{
-              title?: { title?: { value?: string } };
-              'journal-title'?: { value?: string };
-              'publication-date'?: { year?: { value?: string } };
-              url?: { value?: string };
-            }>;
-          }>;
+        if (!orcidRes.ok) {
+          return jsonResponse(
+            { ok: false, code: 'UPSTREAM_ERROR', message: 'ORCID public registry could not be reached right now.' },
+            502,
+            origin || undefined
+          );
+        }
+        type OrcidDate = { year?: { value?: string } | null; month?: { value?: string } | null };
+        type OrcidAffil = {
+          'role-title'?: string | null;
+          'department-name'?: string | null;
+          organization?: { name?: string | null } | null;
+          'start-date'?: OrcidDate | null;
+          'end-date'?: OrcidDate | null;
         };
-        const items = (data.group || [])
-          .slice(0, 8)
-          .map((g) => g['work-summary']?.[0])
-          .filter((w): w is NonNullable<typeof w> => Boolean(w?.title?.title?.value))
-          .map((w) => {
-            const rawUrl = w.url?.value?.trim() || '';
-            const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://orcid.org/${cleanId}`;
-            return {
-              type: 'publication',
-              title: w.title!.title!.value!,
-              subtitle: w['journal-title']?.value || 'Peer-reviewed publication',
-              date: w['publication-date']?.year?.value || '',
-              sourceUrl: safeUrl,
+        const data = (await orcidRes.json()) as {
+          person?: {
+            name?: {
+              'given-names'?: { value?: string | null } | null;
+              'family-name'?: { value?: string | null } | null;
+            } | null;
+            emails?: { email?: Array<{ email?: string | null }> } | null;
+          } | null;
+          'activities-summary'?: {
+            employments?: {
+              'affiliation-group'?: Array<{ summaries?: Array<{ 'employment-summary'?: OrcidAffil }> }>;
             };
+            educations?: {
+              'affiliation-group'?: Array<{ summaries?: Array<{ 'education-summary'?: OrcidAffil }> }>;
+            };
+            works?: {
+              group?: Array<{
+                'work-summary'?: Array<{
+                  title?: { title?: { value?: string | null } | null } | null;
+                  'journal-title'?: { value?: string | null } | null;
+                  type?: string | null;
+                  'publication-date'?: OrcidDate | null;
+                  url?: { value?: string | null } | null;
+                }>;
+              }>;
+            };
+          } | null;
+        };
+        const given = data.person?.name?.['given-names']?.value || '';
+        const family = data.person?.name?.['family-name']?.value || '';
+        const fullName = `${given} ${family}`.trim();
+        const email = data.person?.emails?.email?.[0]?.email || '';
+        const claims: Array<{
+          type: string;
+          title: string;
+          subtitle: string;
+          dateRange: string;
+          details: string;
+          sourceSnippet: string;
+          confidence: 'high' | 'medium' | 'low';
+        }> = [];
+        const rawLines: string[] = [
+          `ORCID Public Record: https://orcid.org/${cleanId}`,
+          fullName ? `Researcher: ${fullName}` : '',
+        ].filter(Boolean);
+
+        for (const grp of (data['activities-summary']?.employments?.['affiliation-group'] || []).slice(0, 6)) {
+          const emp = grp.summaries?.[0]?.['employment-summary'];
+          if (!emp) continue;
+          const title = emp['role-title'] || emp['department-name'] || 'Research / Academic Role';
+          const org = emp.organization?.name || '';
+          const dateRange = buildOrcidRange(emp['start-date'], emp['end-date']);
+          claims.push({
+            type: 'role',
+            title,
+            subtitle: org,
+            dateRange,
+            details: emp['department-name'] ? `Department: ${emp['department-name']}` : '',
+            sourceSnippet: `ORCID Employment: ${title}${org ? ` at ${org}` : ''} (${dateRange || 'dates unlisted'})`,
+            confidence: org ? 'high' : 'medium',
           });
-        return jsonResponse({ ok: true, items }, 200, origin || undefined);
+          rawLines.push(`Employment: ${title} — ${org} (${dateRange})`);
+        }
+        for (const grp of (data['activities-summary']?.educations?.['affiliation-group'] || []).slice(0, 5)) {
+          const edu = grp.summaries?.[0]?.['education-summary'];
+          if (!edu) continue;
+          const degree = edu['role-title'] || edu['department-name'] || 'Academic Degree';
+          const school = edu.organization?.name || '';
+          const dateRange = buildOrcidRange(edu['start-date'], edu['end-date']);
+          claims.push({
+            type: 'education',
+            title: degree,
+            subtitle: school,
+            dateRange,
+            details: edu['department-name'] && edu['department-name'] !== degree ? edu['department-name'] : '',
+            sourceSnippet: `ORCID Education: ${degree}${school ? ` at ${school}` : ''} (${dateRange || 'dates unlisted'})`,
+            confidence: school ? 'high' : 'medium',
+          });
+          rawLines.push(`Education: ${degree} — ${school} (${dateRange})`);
+        }
+        for (const grp of (data['activities-summary']?.works?.group || []).slice(0, 12)) {
+          const work = grp['work-summary']?.[0];
+          const title = work?.title?.title?.value?.trim();
+          if (!work || !title) continue;
+          const journal = work['journal-title']?.value || work.type || '';
+          const dateRange = formatYearMonth(work['publication-date']?.year?.value, work['publication-date']?.month?.value);
+          const rawUrl = work.url?.value?.trim() || '';
+          const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : '';
+          claims.push({
+            type: 'publication',
+            title,
+            subtitle: journal,
+            dateRange,
+            details: safeUrl ? `Source link: ${safeUrl}` : '',
+            sourceSnippet: `ORCID Work: ${title}${journal ? ` (${journal})` : ''}${dateRange ? `, ${dateRange}` : ''}`,
+            confidence: 'high',
+          });
+          rawLines.push(`Publication: ${title} — ${journal} (${dateRange})`);
+        }
+
+        const questions =
+          claims.length === 0
+            ? ['This ORCID profile has no publicly visible employment, education, or publication entries. Check visibility settings in ORCID.']
+            : ['Review imported roles and publications below and add concrete bullet points or responsibilities where helpful.'];
+        const rawText = rawLines.join('\n');
+        return jsonResponse(
+          {
+            ok: true,
+            result: {
+              personal: { fullName, email, phone: '', location: '' },
+              rawText,
+              claims,
+              questions,
+              sourceMeta: {
+                fileName: `ORCID_${cleanId}.json`,
+                mimeType: 'application/json',
+                textHash: await sha256Hex(rawText),
+              },
+            },
+          },
+          200,
+          origin || undefined
+        );
       } catch {
-        return jsonResponse({ ok: false, message: 'ORCID import failed.' }, 502, origin || undefined);
+        return jsonResponse({ ok: false, code: 'FETCH_FAILED', message: 'ORCID import failed.' }, 502, origin || undefined);
       }
     }
 
@@ -781,7 +1172,7 @@ export default {
       }
     }
 
-    // Razorpay Signed Webhook Handler (Edge-verified HMAC-SHA256)
+    // Razorpay Signed Webhook Handler (Edge-verified HMAC-SHA256 + Supabase RPC fulfillment)
     if (url.pathname === '/api/v1/billing/razorpay/webhook' && request.method === 'POST') {
       const rawBody = await request.text();
       const sig = request.headers.get('x-razorpay-signature') || '';
@@ -790,7 +1181,101 @@ export default {
       if (!valid) {
         return jsonResponse({ ok: false, code: 'INVALID_WEBHOOK_SIGNATURE' }, 401);
       }
-      return jsonResponse({ ok: true, verified: true }, 200);
+      try {
+        const event = JSON.parse(rawBody) as {
+          event?: string;
+          payload?: { payment?: { entity?: { id?: string; order_id?: string; status?: string } } };
+        };
+        const entity = event.payload?.payment?.entity;
+        let fulfilled = false;
+
+        if (
+          event.event === 'payment.captured' &&
+          entity?.order_id &&
+          entity?.id &&
+          env.SUPABASE_URL &&
+          env.SUPABASE_SERVICE_ROLE_KEY
+        ) {
+          const ordRes = await supabaseRestFetch(
+            env,
+            `/payment_transactions?order_id=eq.${encodeURIComponent(entity.order_id)}&select=id,user_id,pack_id,provider,status`
+          );
+          if (ordRes?.ok) {
+            const rows = (await ordRes.json()) as Array<{
+              id: string;
+              user_id: string;
+              pack_id: string;
+              provider: string;
+              status: string;
+            }>;
+            const rec = rows[0];
+            if (rec && rec.status !== 'verified' && isUuid(rec.user_id)) {
+              const nowIso = new Date().toISOString();
+              const endIso = new Date(Date.now() + 30 * 86_400_000).toISOString();
+              await supabaseRestFetch(
+                env,
+                `/payment_transactions?id=eq.${encodeURIComponent(rec.id)}`,
+                {
+                  method: 'PATCH',
+                  body: { status: 'verified', payment_id: entity.id, updated_at: nowIso },
+                }
+              );
+              await supabaseRestFetch(env, '/rpc/adjust_ai_credits_atomic', {
+                method: 'POST',
+                body: {
+                  p_user_id: rec.user_id,
+                  p_delta: 100,
+                  p_reason: 'Purchase: Pro Monthly (razorpay_webhook)',
+                  p_idempotency_key: `rzp_wh_${entity.order_id}_${entity.id}`,
+                  p_actor: 'cloudflare_worker_webhook',
+                },
+              });
+              if (rec.pack_id === 'pro_monthly') {
+                await Promise.all([
+                  supabaseRestFetch(env, `/profiles?id=eq.${rec.user_id}`, {
+                    method: 'PATCH',
+                    body: { plan: 'pro', ad_free: true, updated_at: nowIso },
+                  }),
+                  supabaseRestFetch(env, '/subscriptions', {
+                    method: 'POST',
+                    body: {
+                      user_id: rec.user_id,
+                      provider: rec.provider || 'razorpay_test',
+                      external_subscription_id: entity.id,
+                      pack_id: rec.pack_id,
+                      status: 'active',
+                      current_period_start: nowIso,
+                      current_period_end: endIso,
+                    },
+                  }),
+                ]);
+              }
+              fulfilled = true;
+            }
+          }
+        } else if (
+          event.event === 'refund.processed' &&
+          entity?.order_id &&
+          env.SUPABASE_URL &&
+          env.SUPABASE_SERVICE_ROLE_KEY
+        ) {
+          await supabaseRestFetch(
+            env,
+            `/payment_transactions?order_id=eq.${encodeURIComponent(entity.order_id)}`,
+            {
+              method: 'PATCH',
+              body: { status: 'refunded', updated_at: new Date().toISOString() },
+            }
+          );
+        }
+
+        return jsonResponse(
+          { ok: true, verified: true, event: event.event || 'unknown', fulfilled },
+          200
+        );
+      } catch {
+        return jsonResponse({ ok: false, code: 'INVALID_WEBHOOK_BODY' }, 400);
+      }
     }
 
     // Multi-Provider AI Endpoint

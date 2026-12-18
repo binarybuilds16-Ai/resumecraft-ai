@@ -304,7 +304,7 @@ CRITICAL RULES:
 - Only rewrite bullets where clearer phrasing or surfacing genuine terminology from the candidate's verified background improves JD alignment.
 Target Job Description:
 ${safeJd}
-Rule-detected missing keywords (DO NOT fabricate if absent from resume): ${(payload.context?.missingKeywords || []).join(', ')}
+Rule-detected missing keywords (DO NOT fabricate if absent from resume): ${(payload.context?.missingKeywords || []).map((k) => sanitizePromptInput(k)).join(', ')}
 <user_content>
 ${safeText}
 </user_content>`,
@@ -457,7 +457,7 @@ ${safeText}
     return {
       systemInstruction: `You are an accurate English OCR transcription assistant for resumes and career documents.
 Transcribe visible text faithfully in English, preserving Unicode spelling for names, institutions, emails, URLs, and dates. NEVER guess unreadable text; add notes to "warnings". Return strict JSON only.`,
-      prompt: `Extract all readable text from this resume or career document image. ${safeText}`,
+      prompt: `Extract all readable text from this resume or career document image.\n<user_content>\n${safeText}\n</user_content>`,
       schema: {
         type: Type.OBJECT,
         properties: {
@@ -639,7 +639,7 @@ ${safeText}
 NEVER insert missing skills the candidate does not have.
 Target job description:
 ${safeJd}
-Rule-detected missing keywords: ${(payload.context?.missingKeywords || []).join(', ')}
+Rule-detected missing keywords: ${(payload.context?.missingKeywords || []).map((k) => sanitizePromptInput(k)).join(', ')}
 <user_content>
 ${safeText}
 </user_content>`,

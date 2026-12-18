@@ -146,7 +146,12 @@ export const AppLayout: React.FC = () => {
       heading: 'Account',
       items: [
         { to: '/app/settings', label: 'Settings', icon: Settings, end: false },
-        ...(user?.email?.toLowerCase() === 'binarybuilds16@gmail.com'
+        ...(user?.email &&
+        (import.meta.env.VITE_ADMIN_EMAILS || 'binarybuilds16@gmail.com')
+          .split(',')
+          .map((e: string) => e.trim().toLowerCase())
+          .filter(Boolean)
+          .includes(user.email.toLowerCase())
           ? [{ to: '/app/admin', label: 'Admin Panel', icon: ShieldCheck, end: false }]
           : []),
       ],
@@ -168,7 +173,7 @@ export const AppLayout: React.FC = () => {
       <CommandPalette />
 
       {/* Desktop persistent left sidebar */}
-      <aside className="no-print hidden w-60 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className="no-print hidden w-52 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] lg:sticky lg:top-0 lg:flex lg:h-screen xl:w-60">
         <div className="flex h-16 items-center border-b border-[var(--line)] px-4">
           <Link
             to="/app"

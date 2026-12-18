@@ -47,7 +47,6 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['assets/aistudio/**'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -109,7 +108,9 @@ export default defineConfig(() => {
         output: {
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return undefined;
-            if (id.includes('/firebase/') || id.includes('/@firebase/')) return 'vendor-firebase';
+            if (id.includes('/@firebase/auth') || id.includes('/firebase/auth')) return 'vendor-firebase-auth';
+            if (id.includes('/@firebase/firestore') || id.includes('/firebase/firestore')) return 'vendor-firebase-firestore';
+            if (id.includes('/firebase/') || id.includes('/@firebase/')) return 'vendor-firebase-core';
             if (id.includes('/motion/') || id.includes('/framer-motion/')) return 'vendor-motion';
             if (id.includes('/lucide-react/')) return 'vendor-icons';
             if (id.includes('/@dnd-kit/')) return 'vendor-dnd';

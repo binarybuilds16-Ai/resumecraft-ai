@@ -129,9 +129,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   initAuth: () => {
-    void testFirestoreConnection();
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        void testFirestoreConnection();
         try {
           localStorage.removeItem(GUEST_MODE_FLAG);
         } catch {

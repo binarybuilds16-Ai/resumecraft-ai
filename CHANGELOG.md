@@ -2,6 +2,23 @@
 
 All notable changes to **ResumeCraft AI** follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.2] — Full Audit, Cloudflare Worker Parity & Asset Cleanup (2026-12-18)
+
+### Added
+- Created local gitignored `.env` initialized from `.env.example` with fresh random `ADMIN_TOTP_SECRET` and `ADMIN_SESSION_SECRET` (external API keys left empty; ₹0 budget preserved).
+- Added `VITE_FIREBASE_*` and `VITE_ADMIN_EMAILS` env-var overrides (`src/services/firebase.ts`, `src/layouts/AppLayout.tsx`) for zero-rewrite migration to an owner-controlled Firebase project.
+- Added `GET /api/v1/wallet`, real Supabase `GET /api/v1/ai/quota`, and transactional Razorpay webhook fulfillment (`adjust_ai_credits_atomic` RPC + `subscriptions` + `profiles`) to `workers/api/src/index.ts`.
+
+### Fixed
+- **Reference asset exposure & build size**: Moved `public/assets/aistudio/` (13 unreferenced files, ~15.6 MB) to `docs/reference-assets/aistudio/` via `git mv`; removed redundant `globIgnores` from `vite.config.ts`. Total `dist/` size dropped to `6.20 MB`.
+- **Cloudflare Worker importer parity** (`workers/api/src/index.ts`): Aligned `/api/v1/import/github` and `/api/v1/import/orcid` response schemas with `server/profileImporters.ts` (`{ ok, result: { personal, rawText, claims, questions, sourceMeta } }`) with `redirect: 'error'` and URL scheme checks.
+- **Proxy header hardening** (`server.ts`, `server/security.ts`): Replaced unconditional `app.set('trust proxy', true)` with configurable `TRUST_PROXY` (default `'loopback'`) and gated `cf-connecting-ip` trust behind `TRUST_CF_HEADERS=1` (or production + `cf-ray`).
+- **Vite 8 HMR config** (`server.ts`): Switched deprecated `server.hmr.server` to `server.ws.server` (eliminated startup deprecation warning).
+- **Prompt isolation & export parity** (`server/ai/prompts.ts`, `src/modules/export/exportTextHtml.ts`): Wrapped `ocrDocumentImage` text inside `<user_content>` delimiters, sanitized `missingKeywords` array entries, and added sanitized `proj.link` to HTML export.
+- **Builder & chunking polish** (`src/layouts/AppLayout.tsx`, `src/pages/BuilderPage.tsx`, `src/stores/useAuthStore.ts`, `vite.config.ts`, `package.json`): Moved inner section reorder list to a collapsible `"Switch / Reorder"` bar below `2xl:` (`520px` balanced editor/preview split at `1280x800` with zero label truncation and comfortable Personal info inputs), gated `testFirestoreConnection()` behind signed-in sessions so Guest Mode emits `0` console errors, split Firebase chunks into `core`/`auth`/`firestore`, and made `npm run clean` cross-platform for Windows.
+
+---
+
 ## [2.0.1] — Local Windows Initialization, Security Audit & Doc Sync (2026-12-18)
 
 ### Added

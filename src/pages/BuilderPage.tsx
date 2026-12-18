@@ -91,17 +91,17 @@ const SortableSectionRow: React.FC<{
             {...attributes}
             {...listeners}
             aria-label={`Reorder ${SECTION_LABELS[sectionKey]}`}
-            className="cursor-grab p-1 text-[var(--muted)] hover:text-[var(--ink)] active:cursor-grabbing"
+            className="shrink-0 cursor-grab p-0.5 text-[var(--muted)] hover:text-[var(--ink)] active:cursor-grabbing"
           >
             <GripVertical className="h-3.5 w-3.5" />
           </button>
         ) : (
-          <span className="w-5" />
+          <span className="w-4 shrink-0" />
         )}
         <button
           type="button"
           onClick={onSelect}
-          className={`flex-1 truncate py-1 text-left text-xs font-medium ${hidden ? 'opacity-50 line-through' : ''}`}
+          className={`min-w-0 flex-1 truncate py-1 text-left text-xs font-medium ${hidden ? 'opacity-50 line-through' : ''}`}
         >
           {SECTION_LABELS[sectionKey]}
         </button>
@@ -112,7 +112,7 @@ const SortableSectionRow: React.FC<{
           onClick={onToggleHidden}
           aria-label={hidden ? `Show ${SECTION_LABELS[sectionKey]}` : `Hide ${SECTION_LABELS[sectionKey]}`}
           title={hidden ? 'Show section' : 'Hide section'}
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--ink)]"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--ink)]"
         >
           {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
         </button>
@@ -505,7 +505,7 @@ export const BuilderPage: React.FC = () => {
       {/* Main Split Workspace */}
       <div className="grid flex-1 lg:min-h-0 lg:grid-cols-12 lg:overflow-hidden">
         <div
-          className={`no-print border-r border-[var(--line)] bg-[var(--bg)] lg:col-span-6 lg:h-full lg:overflow-y-auto overscroll-contain scroll-smooth xl:col-span-5 ${
+          className={`no-print border-r border-[var(--line)] bg-[var(--bg)] lg:col-span-6 lg:h-full lg:overflow-y-auto overscroll-contain scroll-smooth 2xl:col-span-5 ${
             mobileTab === 'preview' ? 'hidden lg:block' : 'block'
           }`}
         >
@@ -551,22 +551,22 @@ export const BuilderPage: React.FC = () => {
               }}
             />
           ) : (
-            <div className="grid sm:grid-cols-12">
-              <div className="border-b border-[var(--line)] bg-[var(--surface)] p-3 sm:col-span-4 sm:border-r sm:border-b-0">
-                <div className="mb-2 flex items-center justify-between px-2">
+            <div className="grid min-w-0 grid-cols-1 2xl:grid-cols-12">
+              <div className="border-b border-[var(--line)] bg-[var(--surface)] p-2.5 2xl:col-span-4 2xl:border-r 2xl:border-b-0">
+                <div className="mb-1.5 flex items-center justify-between px-2">
                   <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--muted)] uppercase">
-                    <span className="sm:hidden">Section: {SECTION_LABELS[activeSection]}</span>
-                    <span className="hidden sm:inline">Drag to reorder</span>
+                    <span className="2xl:hidden">Section: {SECTION_LABELS[activeSection]}</span>
+                    <span className="hidden 2xl:inline">Drag to reorder</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setMobileSectionsOpen((v) => !v)}
-                    className="cursor-pointer rounded-md border border-[var(--line)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink)] sm:hidden"
+                    className="cursor-pointer rounded-md border border-[var(--line)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--surface-subtle)] 2xl:hidden"
                   >
-                    {mobileSectionsOpen ? 'Done' : 'Switch'}
+                    {mobileSectionsOpen ? 'Done' : 'Switch / Reorder'}
                   </button>
                 </div>
-                <div className={mobileSectionsOpen ? 'block' : 'hidden sm:block'}>
+                <div className={mobileSectionsOpen ? 'block' : 'hidden 2xl:block'}>
                   <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                     <SortableContext
                       items={activeResume.sectionOrder}
@@ -655,7 +655,7 @@ export const BuilderPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 sm:col-span-8 sm:p-5">
+              <div className="p-4 sm:p-5 2xl:col-span-8">
                 <motion.div
                   key={activeSection}
                   initial={{ opacity: 0.5, y: 4 }}
@@ -713,7 +713,7 @@ export const BuilderPage: React.FC = () => {
 
         {/* Right Live Preview Pane */}
         <div
-          className={`overflow-auto overscroll-contain scroll-smooth bg-[var(--surface-subtle)] p-4 sm:p-6 lg:col-span-6 lg:h-full xl:col-span-7 ${
+          className={`overflow-auto overscroll-contain scroll-smooth bg-[var(--surface-subtle)] p-4 sm:p-6 lg:col-span-6 lg:h-full 2xl:col-span-7 ${
             mobileTab === 'edit' ? 'hidden lg:block' : 'block'
           }`}
         >

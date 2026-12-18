@@ -513,19 +513,27 @@ export function isSafeExternalUrl(rawUrl: string, allowedHosts?: string[]): bool
 // ---------------------------------------------------------------------------
 
 export function getTrustedClientIp(req: IncomingMessage & { ip?: string }): string {
-  // Prefer Cloudflare edge header when deployed behind Cloudflare
-  const cfIp = req.headers['cf-connecting-ip'];
-  if (typeof cfIp === 'string' && cfIp.trim()) return cfIp.trim();
+  // Trust Cloudflare edge IP only when explicitly behind Cloudflare (TRUST_CF_HEADERS=1 or prod + cf-ray)
+  const trustCf =
+    process.env.TRUST_CF_HEADERS === '1' ||
+    (process.env.NODE_ENV === 'production' && typeof req.headers['cf-ray'] === 'string');
+  if (trustCf) {
+    const cfIp = req.headers['cf-connecting-ip'];
+    if (typeof cfIp === 'string' && cfIp.trim()) return cfIp.trim();
+  }
 
+  // Express req.ip respects app.set('trust proxy', ...) (defaults to 'loopback')
   if (req.ip && req.ip.trim()) return req.ip.trim();
 
-  const xff = req.headers['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.trim()) {
-    const parts = xff
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (parts.length > 0) return parts[0];
+  if (process.env.TRUST_PROXY === 'true') {
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+      const parts = xff
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (parts.length > 0) return parts[0];
+    }
   }
   return req.socket?.remoteAddress || 'unknown';
 }

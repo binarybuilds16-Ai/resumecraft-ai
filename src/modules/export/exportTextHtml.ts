@@ -200,8 +200,12 @@ export function generateResumeHtml(
     } else if (key === 'projects' && content.projects.length) {
       const rows = content.projects
         .map((proj) => {
+          const safeLink = proj.link?.trim() ? sanitizeExternalUrl(proj.link) : null;
+          const linkHtml = safeLink
+            ? `<span style="color:#626875;"> · <a href="${escapeHtml(safeLink)}" target="_blank" rel="noopener noreferrer" style="color:${accent};text-decoration:none;">${escapeHtml(proj.link!.replace(/^https?:\/\//, ''))}</a></span>`
+            : '';
           const bullets = proj.bullets.filter((b) => b.text.trim()).map((b) => `<li style="margin-bottom:3px;text-align:${bodyAlign};">${escapeHtml(b.text.trim())}</li>`).join('');
-          return `<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:12px;"><div><span style="${titleStyle}">${escapeHtml(proj.name || 'Project')}</span>${proj.role ? `<span style="${subStyle}"> · ${escapeHtml(proj.role)}</span>` : ''}</div>${proj.date ? `<div style="color:#565B66;white-space:nowrap;font-size:0.88em;">${escapeHtml(proj.date)}</div>` : ''}</div>${bullets ? `<ul style="margin:4px 0 0;padding-left:18px;">${bullets}</ul>` : ''}</div>`;
+          return `<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:12px;"><div><span style="${titleStyle}">${escapeHtml(proj.name || 'Project')}</span>${proj.role ? `<span style="${subStyle}"> · ${escapeHtml(proj.role)}</span>` : ''}${linkHtml}</div>${proj.date ? `<div style="color:#565B66;white-space:nowrap;font-size:0.88em;">${escapeHtml(proj.date)}</div>` : ''}</div>${bullets ? `<ul style="margin:4px 0 0;padding-left:18px;">${bullets}</ul>` : ''}</div>`;
         })
         .join('');
       parts.push(`<section>${headingHtml('Projects')}${rows}</section>`);
