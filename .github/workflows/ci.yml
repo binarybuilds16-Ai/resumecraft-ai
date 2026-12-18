@@ -17,25 +17,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
+          cache: "npm"
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Install dependencies (frozen lockfile)
-        run: bun install --frozen-lockfile
+      - name: Install dependencies (locked npm)
+        run: npm ci
 
       - name: TypeScript typecheck (lint)
         run: npm run lint
+
+      - name: Firestore rules lint
+        run: npm run lint:rules
 
       - name: Production frontend build
         run: npm run build
 
       - name: Dependency security audit
-        run: bun audit || true
+        run: npm audit --audit-level=high || true
 
       - name: Secret pattern scan (fail on leaked keys)
         run: |

@@ -12,8 +12,11 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+      - run: npm ci
       - run: npm run lint
       - run: npm run build
         env:
