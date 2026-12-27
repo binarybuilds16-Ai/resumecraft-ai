@@ -8,7 +8,7 @@ import {
 } from '../../types/resume';
 import { TEMPLATE_DEFINITIONS } from '../templates/templateConfig';
 
-const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB (aligned with storage bucket limit)
 const MAX_PDF_PAGES = 20;
 
 export type AttachmentKind = 'pdf' | 'docx' | 'txt' | 'image' | 'json';
@@ -221,7 +221,7 @@ export async function extractDocumentContent(
   signal?: AbortSignal
 ): Promise<ExtractedDocumentResult> {
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error(`"${file.name}" exceeds the 15 MB limit. Please upload a smaller file.`);
+    throw new Error(`"${file.name}" exceeds the 10 MB limit. Please upload a smaller file.`);
   }
 
   const kind = detectAttachmentKind(file);

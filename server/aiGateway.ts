@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { type AiProviderId, platformStore } from './platformStore.ts';
-import { checkRateLimit, hashIdentifier, verifyBearerAuth } from './security.ts';
+import { checkRateLimit, hashIdentifier, structuredLog, verifyBearerAuth } from './security.ts';
 import { verifyGroundedNumbers } from './ai/prompts.ts';
 import { executeWithFailover } from './ai/providers.ts';
 import { type AiActionType, type AiRequestPayload, aiRequestSchema } from './ai/schemas.ts';
@@ -9,6 +9,7 @@ export { aiRequestSchema, verifyGroundedNumbers };
 export type { AiActionType, AiRequestPayload };
 
 let inFlightAiCount = 0;
+let lastBudgetAlertKey = '';
 
 interface CacheEntry {
   result: unknown;
@@ -293,6 +294,20 @@ export async function handleAiAction(params: {
     platformStore.telemetry.aiRequestsTotal += 1;
     if (isOwnerOfFlight) {
       platformStore.telemetry.aiRequestsToday += 1;
+      const cap = quotas.globalDailyCap;
+      if (cap > 0) {
+        const todayCount = platformStore.telemetry.aiRequestsToday;
+        const pct = Math.floor((todayCount / cap) * 100);
+        const dayKey = getTodayIso();
+        const threshold = pct >= 100 ? 100 : pct >= 95 ? 95 : pct >= 80 ? 80 : 0;
+        if (threshold > 0 && lastBudgetAlertKey !== `${dayKey}:${threshold}`) {
+          lastBudgetAlertKey = `${dayKey}:${threshold}`;
+          structuredLog('warn', 'ai_budget_alert', { thresholdPct: threshold, todayCount, globalDailyCap: cap });
+          if (threshold >= 100) {
+            platformStore.recordError('ai_gateway', 'BUDGET_CAP_REACHED', `Daily AI budget cap (${cap}) reached.`);
+          }
+        }
+      }
     }
 
     if (responseCache.size > 500) {

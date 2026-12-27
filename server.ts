@@ -317,6 +317,11 @@ export function createApiApp() {
         res.status(401).json({ ok: false, code: 'UNAUTHORIZED', message: 'Sign in required.' });
         return;
       }
+      const rl = checkRateLimit('billing-verify', user.uid, 15, 60_000);
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, code: 'RATE_LIMITED', message: `Wait ${rl.retryAfterSec}s.` });
+        return;
+      }
       const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId : '';
       const paymentId = typeof req.body?.paymentId === 'string' ? req.body.paymentId : '';
       const signature = typeof req.body?.signature === 'string' ? req.body.signature : '';
@@ -337,6 +342,11 @@ export function createApiApp() {
       const user = await verifyBearerAuth(req.header('authorization'));
       if (!user || !user.emailVerified) {
         res.status(401).json({ ok: false, code: 'UNAUTHORIZED', message: 'Sign in required.' });
+        return;
+      }
+      const rl = checkRateLimit('billing-restore', user.uid, 10, 60_000);
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, code: 'RATE_LIMITED', message: `Wait ${rl.retryAfterSec}s.` });
         return;
       }
       const userRec = platformStore.touchUser(user.uid, user.email);
@@ -362,6 +372,11 @@ export function createApiApp() {
       const user = await verifyBearerAuth(req.header('authorization'));
       if (!user || !user.emailVerified) {
         res.status(401).json({ ok: false, code: 'UNAUTHORIZED', message: 'Sign in required.' });
+        return;
+      }
+      const rl = checkRateLimit('billing-play-verify', user.uid, 10, 60_000);
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, code: 'RATE_LIMITED', message: `Wait ${rl.retryAfterSec}s.` });
         return;
       }
       const outcome = await verifyGooglePlayReceipt({

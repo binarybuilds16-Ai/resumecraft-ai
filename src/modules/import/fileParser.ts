@@ -1,4 +1,4 @@
-const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
+const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB (aligned with storage bucket limit)
 
 const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.txt'];
 
@@ -22,7 +22,7 @@ export async function parseUploadedResumeFile(
   onProgress?: (percent: number, stage: string) => void
 ): Promise<ParsedResumeFile> {
   if (file.size > MAX_FILE_BYTES) {
-    throw new Error('File exceeds the 15 MB limit. Please upload a smaller PDF, DOCX, or TXT file.');
+    throw new Error('File exceeds the 10 MB limit. Please upload a smaller PDF, DOCX, or TXT file.');
   }
 
   const lowerName = file.name.toLowerCase();

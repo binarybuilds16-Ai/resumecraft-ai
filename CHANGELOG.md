@@ -4,6 +4,7 @@ All notable changes to **ResumeCraft AI** follow [Semantic Versioning](https://s
 
 ## Unreleased
 
+- Hardened 6-item launch checklist: added per-user rate limits on billing verify/restore endpoints (`server.ts`), added per-IP rate limit alongside per-account limit on Admin TOTP OTP (`server/adminRoutes.ts`), added deduplicated `80% / 95% / 100%` daily `ai_budget_alert` logs (`server/aiGateway.ts`), and aligned frontend upload limits to `10 MB` (`documentExtractor.ts`, `fileParser.ts`).
 - Closed Pro template export bypasses in `BuilderPage.tsx`, `ApplicationsPage.tsx`, and `PublicPortfolioPage.tsx` (falls back to `minimal` for public Free PDFs), added Free attribution footer to cover letter DOCX exports (`CareerToolsPage.tsx`), sanitized AI-draft links via `sanitizeExternalUrl()`, and fixed contact-line leak into offline `Summary` fallback (`documentExtractor.ts`).
 - Polished Builder formatting & export UX (`BuilderDesignPanel.tsx`, `BuilderExportMenu.tsx`): clarified Free read-only vs Pro editable DOCX copy, added vertical scroll cap on the Export popover for 712px screens, fixed Pro banner button wrapping, balanced font-size preset chips, and matched all style properties in the active quick-pairing highlight.
 - Added shared `AGENT_SYNC.md` handoff log (linked from `AGENTS.md`) for Antigravity, ChatGPT Codex, GitHub, and Vercel.

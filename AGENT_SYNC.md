@@ -52,7 +52,13 @@
 
 ## Change Log (Newest First)
 
-- **2026-12-27 (Antigravity) — Builder Formatting, Export Loopholes & Offline Parser Fixes:**
+- **2026-12-27 (Antigravity) — 6-Item Security Checklist Hardening:**
+  - Confirmed **01** API keys stay server-side only (zero private `VITE_*` vars in `src/` or `dist/`); **04** `firestore.rules` default-deny + `002_rls_and_storage.sql` RLS enabled on all 17 tables.
+  - **02** Added per-user rate limits on `/api/v1/billing/razorpay/verify` (15/min), `/restore` (10/min), and `/google-play/verify` (10/min) in `server.ts`.
+  - **03** Added deduplicated daily `80% / 95% / 100%` `ai_budget_alert` structured logs (plus admin error log at 100%) in `server/aiGateway.ts`.
+  - **05** Aligned frontend upload caps in `documentExtractor.ts` and `fileParser.ts` from `15 MB` to **`10 MB`** matching Supabase `resume-documents` bucket.
+  - **06** Added per-IP rate limit (`10 / 5 min`) alongside per-account limit (`8 / 5 min`) on `POST /api/v1/admin/mfa/verify` in `server/adminRoutes.ts` (note: app uses Email/Password + Google OAuth + Admin TOTP MFA; no SMS/phone OTP).
+- **2026-12-27 (Antigravity) — Builder Formatting, Export Loopholes & Offline Parser Fixes (`533416c`):**
   - Closed Pro template export bypasses inside `BuilderPage.tsx` (`runExport` / `handleCopyPlainText`), `ApplicationsPage.tsx` (frozen application locker export), and `PublicPortfolioPage.tsx` (public PDF falls back to `minimal` when `!isPro`).
   - Added Free attribution footer on cover letter DOCX downloads in `CareerToolsPage.tsx`.
   - Clarified Free read-only vs Pro editable DOCX copy in `BuilderExportMenu.tsx` and added `max-h-[calc(100vh-5rem)] overflow-y-auto` so the menu fits on 712px-height laptops.

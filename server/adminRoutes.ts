@@ -87,12 +87,14 @@ adminRouter.get('/mfa/status', (req: AdminRequest, res) => {
 adminRouter.post('/mfa/verify', (req: AdminRequest, res) => {
   const user = req.adminUser!;
   const code = typeof req.body?.code === 'string' ? req.body.code : '';
-  const rl = checkRateLimit('admin-mfa', user.uid, 8, 5 * 60_000);
-  if (!rl.allowed) {
+  const rlUser = checkRateLimit('admin-mfa', user.uid, 8, 5 * 60_000);
+  const rlIp = checkRateLimit('admin-mfa-ip', req.ipHash || 'unknown', 10, 5 * 60_000);
+  if (!rlUser.allowed || !rlIp.allowed) {
+    const waitSec = Math.max(rlUser.retryAfterSec, rlIp.retryAfterSec);
     res.status(429).json({
       ok: false,
       code: 'MFA_RATE_LIMITED',
-      message: `Too many MFA attempts. Wait ${rl.retryAfterSec}s before trying again.`,
+      message: `Too many MFA attempts. Wait ${waitSec}s before trying again.`,
     });
     return;
   }
