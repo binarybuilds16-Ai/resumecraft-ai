@@ -264,6 +264,23 @@ export const CareerToolsPage: React.FC = () => {
           })
       );
 
+    const footerParagraphs = !isPro
+      ? [
+          new Paragraph({
+            spacing: { before: 240 },
+            children: [
+              new TextRun({
+                text: 'Generated with ResumeCraft AI — Upgrade to Pro for clean, attribution-free exports.',
+                italics: true,
+                color: '6B7280',
+                font: 'Calibri',
+                size: 16,
+              }),
+            ],
+          }),
+        ]
+      : [];
+
     const doc = new Document({
       sections: [
         {
@@ -273,6 +290,7 @@ export const CareerToolsPage: React.FC = () => {
               children: [new TextRun({ text: draftTitle || 'Career Document', bold: true, font: 'Calibri', size: 28 })],
             }),
             ...paragraphs,
+            ...footerParagraphs,
           ],
         },
       ],

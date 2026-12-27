@@ -18,6 +18,7 @@ import {
 import { Button, Card, SkeletonBlock } from '../components/ui/Primitives';
 import { ResponsiveResumeSheet } from '../components/ScaledResumePreview';
 import { getPublicPortfolioBySlug } from '../services/dataService';
+import { isProTemplate } from '../modules/templates/templateConfig';
 import {
   PortfolioConfig,
   Resume,
@@ -55,7 +56,11 @@ export const PortfolioRenderer: React.FC<{
     setExporting(true);
     try {
       const mod = await import('../modules/export/exportResume');
-      await mod.exportResumeToPdf(safeResume, { includeWatermark: !isPro });
+      const exportResume =
+        !isPro && isProTemplate(safeResume.templateId)
+          ? { ...safeResume, templateId: 'minimal' as const }
+          : safeResume;
+      await mod.exportResumeToPdf(exportResume, { includeWatermark: !isPro });
     } finally {
       setExporting(false);
     }

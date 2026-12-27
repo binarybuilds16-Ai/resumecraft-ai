@@ -293,7 +293,13 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
               const active =
                 resume.design.font === preset.font &&
                 resume.design.spacing === preset.spacing &&
-                resume.design.fontSize === preset.fontSize;
+                resume.design.fontSize === preset.fontSize &&
+                (resume.design.headerAlign || currentTpl?.headerAlign || 'left') === preset.headerAlign &&
+                (resume.design.bodyAlign || 'left') === preset.bodyAlign &&
+                (resume.design.boldHeadings !== false) === preset.boldHeadings &&
+                (resume.design.boldTitles !== false) === preset.boldTitles &&
+                Boolean(resume.design.italicSubtitles) === preset.italicSubtitles &&
+                Boolean(resume.design.underlineHeadings) === preset.underlineHeadings;
               return (
                 <button
                   key={preset.id}
@@ -415,9 +421,9 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
             </div>
             <div className="mt-1.5 grid grid-cols-3 gap-1">
               {[
-                { size: 9, label: 'Compact 9pt' },
-                { size: 10, label: 'Standard 10pt' },
-                { size: 11, label: 'Readable 11pt' },
+                { size: 9, label: '9pt Compact' },
+                { size: 10, label: '10pt Std' },
+                { size: 11, label: '11pt Large' },
               ].map((p) => (
                 <button
                   key={p.size}
@@ -428,7 +434,7 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
                       return prev;
                     })
                   }
-                  className={`cursor-pointer rounded-lg border py-1 text-[10px] font-medium transition-colors ${
+                  className={`cursor-pointer whitespace-nowrap rounded-lg border px-1 py-1 text-[10px] font-medium transition-colors ${
                     resume.design.fontSize === p.size
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)]/50 text-[var(--accent-ink)]'
                       : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--ink)]'

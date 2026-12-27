@@ -79,7 +79,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -4 }}
             transition={{ duration: 0.15, ease: MOTION_EASE }}
-            className="glass-surface absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-[var(--line)] p-1.5 shadow-xl"
+            className="glass-surface absolute right-0 z-30 mt-2 max-h-[calc(100vh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--line)] p-1.5 shadow-xl"
           >
             {isLayoutLocked && (
               <div className="mb-1.5 rounded-xl border border-[#0F766E]/35 bg-[#0F766E]/10 px-3 py-2.5 text-[11px]">
@@ -145,7 +145,9 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
                 <FileText className="h-4 w-4 text-[#2563EB]" />
                 <span>
                   <div className="font-medium">Download Word (.docx)</div>
-                  <div className="text-[11px] text-[var(--muted)]">Aligned tabs, tables &amp; photo</div>
+                  <div className="text-[11px] text-[var(--muted)]">
+                    {isPro ? 'Editable unlocked · tabs, tables & photo' : 'Read-only + mark on Free (Pro unlocks editing)'}
+                  </div>
                 </span>
               </span>
               {isLayoutLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />}

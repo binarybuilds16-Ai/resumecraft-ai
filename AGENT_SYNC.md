@@ -52,7 +52,15 @@
 
 ## Change Log (Newest First)
 
-- **2026-12-27 (Antigravity) — Auth isolation, OCR fixes & `AGENT_SYNC.md`:**
+- **2026-12-27 (Antigravity) — Builder Formatting, Export Loopholes & Offline Parser Fixes:**
+  - Closed Pro template export bypasses inside `BuilderPage.tsx` (`runExport` / `handleCopyPlainText`), `ApplicationsPage.tsx` (frozen application locker export), and `PublicPortfolioPage.tsx` (public PDF falls back to `minimal` when `!isPro`).
+  - Added Free attribution footer on cover letter DOCX downloads in `CareerToolsPage.tsx`.
+  - Clarified Free read-only vs Pro editable DOCX copy in `BuilderExportMenu.tsx` and added `max-h-[calc(100vh-5rem)] overflow-y-auto` so the menu fits on 712px-height laptops.
+  - Fixed `BuilderDesignPanel.tsx`: exact multi-property active check on quick formatting pairings, `flex-wrap` on Pro layout banner buttons, and balanced single-line font size preset chips (`9pt Compact`, `10pt Std`, `11pt Large`).
+  - Fixed `src/modules/create/documentExtractor.ts`: sanitized AI-draft personal/project links via `sanitizeExternalUrl()`, and filtered contact lines (`email`/`phone`/URL) out of the offline parser's `Summary` fallback (verified via browser QA & smoke test).
+- **2026-12-27 (Antigravity) — Repo Page & `README.md` (`7535feb`):**
+  - Updated GitHub About description, homepage, topics, and full public-ready `README.md` (zero security/secret internals).
+- **2026-12-27 (Antigravity) — Auth isolation, OCR fixes & `AGENT_SYNC.md` (`7cfb513`):**
   - Added `AGENT_SYNC.md` (linked from `AGENTS.md`) as shared multi-agent handoff log.
   - Auth & per-user local isolation: handled `resendVerificationEmail` errors/double-submit in `AuthPages.tsx`; checked `emailVerified` on Google sign-in and cleared offer calculator key on logout in `useAuthStore.ts`; namespaced `OfferNegotiationPage.tsx` `localStorage` key per user/guest ID.
   - OCR & resume parsing (`src/modules/create/documentExtractor.ts`): added `reconstructPdfLines()` (preserves newlines using `hasEOL`/Y-coords), added `preprocessCanvasForOcr()` (grayscale + contrast stretch), filled PDF render canvas white before rendering, reused a single Tesseract worker across multi-page scanned PDFs, and hardened `parseRawTextLocallyToResume()` (stops matching `2021-2025` as phone numbers, skips `RESUME`/`CURRICULUM VITAE` headers for `fullName`, strips OCR noise punctuation, recognizes additional resume headings).

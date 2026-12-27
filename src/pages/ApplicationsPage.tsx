@@ -34,6 +34,7 @@ import {
 import { useAuthStore } from '../stores/useAuthStore';
 import { useResumeStore } from '../stores/useResumeStore';
 import { useUiStore } from '../stores/useUiStore';
+import { isProTemplate } from '../modules/templates/templateConfig';
 import { ApplicationStatus, createId, JobApplication, sanitizeExternalUrl } from '../types/resume';
 
 const STATUS_OPTIONS: Array<{ value: ApplicationStatus; label: string; tone: 'pass' | 'review' | 'fix' | 'neutral' }> = [
@@ -245,6 +246,14 @@ export const ApplicationsPage: React.FC = () => {
 
   const handleExportFrozen = async (format: 'pdf' | 'docx') => {
     if (!lockerApp?.frozenResume) return;
+    if (!isPro && isProTemplate(lockerApp.frozenResume.templateId)) {
+      addToast({
+        title: 'Pro template locked',
+        description: 'Upgrade to Pro to export this Pro layout from your Application Locker.',
+        variant: 'warning',
+      });
+      return;
+    }
     setExportingLocker(format);
     try {
       const mod = await import('../modules/export/exportResume');

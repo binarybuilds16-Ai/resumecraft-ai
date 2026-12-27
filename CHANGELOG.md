@@ -4,6 +4,8 @@ All notable changes to **ResumeCraft AI** follow [Semantic Versioning](https://s
 
 ## Unreleased
 
+- Closed Pro template export bypasses in `BuilderPage.tsx`, `ApplicationsPage.tsx`, and `PublicPortfolioPage.tsx` (falls back to `minimal` for public Free PDFs), added Free attribution footer to cover letter DOCX exports (`CareerToolsPage.tsx`), sanitized AI-draft links via `sanitizeExternalUrl()`, and fixed contact-line leak into offline `Summary` fallback (`documentExtractor.ts`).
+- Polished Builder formatting & export UX (`BuilderDesignPanel.tsx`, `BuilderExportMenu.tsx`): clarified Free read-only vs Pro editable DOCX copy, added vertical scroll cap on the Export popover for 712px screens, fixed Pro banner button wrapping, balanced font-size preset chips, and matched all style properties in the active quick-pairing highlight.
 - Added shared `AGENT_SYNC.md` handoff log (linked from `AGENTS.md`) for Antigravity, ChatGPT Codex, GitHub, and Vercel.
 - Fixed per-user local isolation & auth UX: namespaced `OfferNegotiationPage` storage per user/guest ID and cleared on logout (`useAuthStore.ts`), enforced `emailVerified` check on Google sign-in, and handled `resendVerificationEmail` errors with busy state in `AuthPages.tsx`.
 - Fixed OCR & resume text extraction (`src/modules/create/documentExtractor.ts`): added `reconstructPdfLines()` to preserve PDF newlines, grayscale/contrast preprocessing for scanned images/PDFs, white PDF canvas fill, single Tesseract worker reuse across multi-page scanned PDFs, and hardened `parseRawTextLocallyToResume()` against year-range phone matches and generic `RESUME`/`CV` headers.

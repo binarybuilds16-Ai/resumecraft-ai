@@ -3,6 +3,7 @@ import {
   createId,
   PageLimitOption,
   Resume,
+  sanitizeExternalUrl,
   TemplateId,
 } from '../../types/resume';
 import { TEMPLATE_DEFINITIONS } from '../templates/templateConfig';
@@ -517,14 +518,18 @@ export function buildResumeObjectFromAiDraft(params: {
     phone: (params.draft.personal?.phone || '').slice(0, 40),
     location: (params.draft.personal?.location || '').slice(0, 120),
     links: (params.draft.personal?.links || [])
-      .filter((l) => l.url && l.url.trim())
-      .slice(0, 6)
-      .map((l) => ({
-        label: (l.label || 'Link').slice(0, 60),
-        url: l.url.trim().startsWith('http') || l.url.trim().startsWith('mailto:')
-          ? l.url.trim().slice(0, 300)
-          : `https://${l.url.trim()}`.slice(0, 300),
-      })),
+      .map((l) => {
+        const rawUrl = (l.url || '').trim();
+        if (!rawUrl) return null;
+        if (/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(rawUrl)) {
+          return { label: (l.label || 'Email').slice(0, 60), url: rawUrl.slice(0, 300) };
+        }
+        const safe = sanitizeExternalUrl(rawUrl);
+        if (!safe) return null;
+        return { label: (l.label || 'Link').slice(0, 60), url: safe.slice(0, 300) };
+      })
+      .filter((l): l is { label: string; url: string } => Boolean(l))
+      .slice(0, 6),
   };
 
   resume.content.summary = (params.draft.summary || '').slice(0, 1200);
@@ -575,9 +580,7 @@ export function buildResumeObjectFromAiDraft(params: {
     name: (p.name || '').slice(0, 140),
     role: (p.role || '').slice(0, 100),
     date: (p.date || '').slice(0, 40),
-    link: p.link?.trim()
-      ? (p.link.trim().startsWith('http') ? p.link.trim() : `https://${p.link.trim()}`).slice(0, 300)
-      : '',
+    link: p.link?.trim() ? (sanitizeExternalUrl(p.link.trim()) || '').slice(0, 300) : '',
     bullets: (p.bullets || [])
       .filter((b) => b.trim())
       .slice(0, 8)
@@ -742,9 +745,16 @@ export function parseRawTextLocallyToResume(params: {
     sectionBuckets[activeKey].push(line);
   }
 
+  const isContactLine = (line: string): boolean => {
+    const trimmed = line.trim();
+    if (emailMatch && trimmed.includes(emailMatch[0])) return true;
+    if (phoneMatch && trimmed.includes(phoneMatch.trim())) return true;
+    if (/^https?:\/\/\S+$/i.test(trimmed)) return true;
+    return false;
+  };
   const summaryLines = sectionBuckets.summary?.length
     ? sectionBuckets.summary
-    : sectionBuckets.intro.filter((l) => l !== emailMatch?.[0] && l.length > 25).slice(0, 3);
+    : sectionBuckets.intro.filter((l) => !isContactLine(l) && l.length > 25).slice(0, 3);
   if (summaryLines.length) {
     resume.content.summary = summaryLines.join(' ').slice(0, 1100);
   }

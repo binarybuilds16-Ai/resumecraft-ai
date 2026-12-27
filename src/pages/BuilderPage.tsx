@@ -253,6 +253,15 @@ export const BuilderPage: React.FC = () => {
   const handleCopyPlainText = async () => {
     if (!activeResume) return;
     setExportMenuOpen(false);
+    if (!isPro && isProTemplate(activeResume.templateId)) {
+      addToast({
+        title: 'Pro template selected',
+        description: 'Upgrade to Pro or switch to a Free template to copy formatted output.',
+        variant: 'warning',
+      });
+      navigate('/app/upgrade');
+      return;
+    }
     try {
       const mod = await import('../modules/export/exportResume');
       const txt = mod.generateResumePlainText(activeResume, { includeWatermark: !isPro });
@@ -277,6 +286,15 @@ export const BuilderPage: React.FC = () => {
     if (!activeResume) return;
     const ctx = getStorageContext();
     setExportMenuOpen(false);
+    if (format !== 'json' && !isPro && isProTemplate(activeResume.templateId)) {
+      addToast({
+        title: 'Pro template selected',
+        description: 'Upgrade to Pro or switch to Minimal (Free) to export this layout.',
+        variant: 'warning',
+      });
+      navigate('/app/upgrade');
+      return;
+    }
     setExporting(format);
     try {
       const mod = await import('../modules/export/exportResume');
