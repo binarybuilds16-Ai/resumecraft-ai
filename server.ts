@@ -522,7 +522,7 @@ export class ErrorOverlay extends HTMLElement {}
   });
 }
 
-if (process.env.RESUMCRAFT_NO_LISTEN !== '1') {
+if (process.env.RESUMCRAFT_NO_LISTEN !== '1' && process.env.VERCEL !== '1') {
   startServer().catch((err) => {
     console.error('Failed to start server:', err);
     process.exit(1);

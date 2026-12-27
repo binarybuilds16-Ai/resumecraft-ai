@@ -2,6 +2,15 @@
 
 All notable changes to **ResumeCraft AI** follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.3] — Vercel Full-Stack API Parity & GitHub Sync (2026-12-27)
+
+### Added
+- Added [`api/index.ts`](api/index.ts) exporting `createApiApp()` from `server.ts` so all `/api/v1/*` routes (`meta/config`, `ai`, `ai/quota`, `import/*`, `wallet`, `billing/*`, `feedback`, `telemetry/event`, `admin/*`) are served on Vercel Serverless Functions.
+
+### Fixed
+- Guarded `startServer()` in `server.ts` with `process.env.VERCEL !== '1'` so importing `createApiApp()` inside Vercel Serverless Functions does not bind a local HTTP port.
+- Updated `vercel.json` rewrites to route `/api/(.*)` through `/api/index`.
+
 ## [2.0.2] — Full Audit, Cloudflare Worker Parity & Asset Cleanup (2026-12-18)
 
 ### Added

@@ -17,8 +17,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/api/ai/quota", "destination": "/api/ai" },
-    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
