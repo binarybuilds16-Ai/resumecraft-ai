@@ -34,6 +34,9 @@ function clearSessionData() {
     sessionStorage.removeItem(COMPOSER_SESSION_KEY);
     sessionStorage.removeItem('rc_adult_v1');
   } catch { /* Browser storage is unavailable. */ }
+  try {
+    localStorage.removeItem('resumecraft_offer_calc_v1');
+  } catch { /* Browser storage is unavailable. */ }
 }
 
 let migrationInFlightUid: string | null = null;
@@ -251,6 +254,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const res = await signInWithPopup(auth, googleProvider);
     useUiStore.getState().trackEvent('signup', { method: 'google' });
     if (res.user) {
+      if (!res.user.emailVerified) {
+        set({ user: res.user, profile: null, plan: 'free', isGuest: false, emailUnverified: true });
+        return;
+      }
       const profile = await ensureUserProfile(
         { uid: res.user.uid, isGuest: false },
         { displayName: res.user.displayName || 'Member', email: res.user.email || '' }

@@ -158,9 +158,17 @@ export const AuthPage: React.FC<{ mode: 'login' | 'signup' | 'reset' }> = ({ mod
             </Button>
             <Button
               variant="secondary"
+              disabled={busy}
               onClick={async () => {
-                await resendVerificationEmail();
-                addToast({ title: 'Verification email resent', variant: 'success' });
+                setBusy(true);
+                try {
+                  await resendVerificationEmail();
+                  addToast({ title: 'Verification email resent', variant: 'success' });
+                } catch (err) {
+                  addToast({ title: 'Could not resend email', description: friendlyAuthError(err), variant: 'error' });
+                } finally {
+                  setBusy(false);
+                }
               }}
             >
               Resend link

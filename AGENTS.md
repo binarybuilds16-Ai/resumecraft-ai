@@ -1,6 +1,8 @@
 # ResumeCraft AI — Permanent AI & Developer Instructions
 
-These instructions apply to all AI coding agents and engineers working in this repository.
+These instructions apply to all AI coding agents (Antigravity, ChatGPT Codex, etc.) and engineers working in this repository.
+
+> **Multi-Agent Sync:** Always read [`AGENT_SYNC.md`](./AGENT_SYNC.md) before starting work to avoid duplicating already-fixed items, and update its `## Change Log` and `## Security Findings Status` tables after pushing changes.
 
 ## 1. Product Identity & Non-Negotiable Invariants
 - **English-Only**: All UI copy, templates, exports, and AI prompts are strictly English-only. Preserve Unicode characters inside user names and organization names.

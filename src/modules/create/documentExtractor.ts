@@ -104,35 +104,113 @@ async function compressImageForVision(
   return { dataUrl, base64, mimeType: 'image/jpeg' };
 }
 
+function reconstructPdfLines(items: Array<Record<string, unknown>>): string {
+  const lines: string[] = [];
+  let current = '';
+  let lastY: number | null = null;
+
+  for (const item of items) {
+    if (!('str' in item) || typeof item.str !== 'string') continue;
+    const text = item.str;
+    const transform = Array.isArray(item.transform) ? item.transform : null;
+    const y = transform && typeof transform[5] === 'number' ? transform[5] : null;
+    const jumpedLine = lastY !== null && y !== null && Math.abs(y - lastY) > 4;
+
+    if (jumpedLine && current.trim()) {
+      lines.push(current.trim());
+      current = '';
+    }
+
+    if (text) {
+      current += current && !current.endsWith(' ') && !text.startsWith(' ') ? ` ${text}` : text;
+    }
+
+    if (item.hasEOL === true) {
+      if (current.trim()) lines.push(current.trim());
+      current = '';
+      lastY = null;
+      continue;
+    }
+    if (y !== null) lastY = y;
+  }
+
+  if (current.trim()) lines.push(current.trim());
+  return lines.join('\n');
+}
+
+function preprocessCanvasForOcr(source: HTMLCanvasElement): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = source.width;
+  out.height = source.height;
+  const ctx = out.getContext('2d');
+  if (!ctx) return source;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(source, 0, 0);
+
+  try {
+    const imgData = ctx.getImageData(0, 0, out.width, out.height);
+    const d = imgData.data;
+    // Grayscale + gentle contrast boost to improve Tesseract accuracy on dim/low-contrast photos
+    let minLuma = 255;
+    let maxLuma = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const luma = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      if (luma < minLuma) minLuma = luma;
+      if (luma > maxLuma) maxLuma = luma;
+    }
+    const range = Math.max(1, maxLuma - minLuma);
+    const stretch = range > 25 && range < 220;
+    for (let i = 0; i < d.length; i += 4) {
+      const luma = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const v = stretch ? Math.max(0, Math.min(255, ((luma - minLuma) / range) * 255)) : luma;
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  } catch {
+    // Fall back to untouched canvas if pixel read is blocked
+  }
+  return out;
+}
+
 async function runEnglishOcrOnSource(
   source: Blob | HTMLCanvasElement | string,
   onProgress?: (percent: number, stage: string) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  existingWorker?: Awaited<ReturnType<typeof import('tesseract.js').createWorker>>
 ): Promise<{ text: string; confidence: number }> {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  onProgress?.(20, 'Loading English OCR engine...');
-  const Tesseract = await import('tesseract.js');
-  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-
-  const worker = await Tesseract.createWorker('eng', 1, {
-    logger: (msg) => {
-      if (msg.status === 'recognizing text' && typeof msg.progress === 'number') {
-        onProgress?.(
-          30 + Math.round(msg.progress * 65),
-          `Scanning English text (${Math.round(msg.progress * 100)}%)...`
-        );
-      }
-    },
-  });
+  let worker = existingWorker;
+  const ownsWorker = !worker;
+  if (!worker) {
+    onProgress?.(20, 'Loading English OCR engine...');
+    const Tesseract = await import('tesseract.js');
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    worker = await Tesseract.createWorker('eng', 1, {
+      logger: (msg) => {
+        if (msg.status === 'recognizing text' && typeof msg.progress === 'number') {
+          onProgress?.(
+            30 + Math.round(msg.progress * 65),
+            `Scanning English text (${Math.round(msg.progress * 100)}%)...`
+          );
+        }
+      },
+    });
+  }
 
   try {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const result = await worker.recognize(source);
+    const input = source instanceof HTMLCanvasElement ? preprocessCanvasForOcr(source) : source;
+    const result = await worker.recognize(input);
     const cleaned = (result.data.text || '').replace(/\r\n/g, '\n').trim();
     const confidence = typeof result.data.confidence === 'number' ? Math.round(result.data.confidence) : 70;
     return { text: cleaned, confidence };
   } finally {
-    await worker.terminate();
+    if (ownsWorker) {
+      await worker.terminate();
+    }
   }
 }
 
@@ -258,8 +336,8 @@ export async function extractDocumentContent(
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const page = await pdfDoc.getPage(p);
       const content = await page.getTextContent();
-      const line = content.items.map((it) => ('str' in it ? it.str : '')).join(' ');
-      pageTexts.push(line);
+      const pageText = reconstructPdfLines(content.items as unknown as Array<Record<string, unknown>>);
+      pageTexts.push(pageText);
       onProgress?.(
         20 + Math.round((p / totalPages) * 35),
         `Reading PDF page ${p} of ${totalPages}...`
@@ -285,39 +363,47 @@ export async function extractDocumentContent(
       };
     }
 
-    // Scanned PDF detected — render up to first 3 pages and run English OCR
-    onProgress?.(55, 'Scanned PDF detected — running English OCR...');
+    // Scanned PDF detected — render up to first 3 pages and reuse a single English OCR worker
+    onProgress?.(55, 'Scanned PDF detected — loading English OCR...');
     const pagesToScan = Math.min(pdfDoc.numPages, 3);
     const ocrTexts: string[] = [];
     let firstPageCompressed: { dataUrl: string; base64: string; mimeType: 'image/jpeg' } | undefined;
     let totalConf = 0;
 
-    for (let p = 1; p <= pagesToScan; p++) {
-      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      const page = await pdfDoc.getPage(p);
-      const viewport = page.getViewport({ scale: 1.8 });
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(viewport.width);
-      canvas.height = Math.round(viewport.height);
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-        if (p === 1) {
-          firstPageCompressed = await compressImageForVision(canvas, 1500);
-        }
-        const { text, confidence } = await runEnglishOcrOnSource(
-          canvas,
-          (pct) => {
-            onProgress?.(
-              55 + Math.round((((p - 1) + pct / 100) / pagesToScan) * 42),
-              `Scanning PDF page ${p} of ${pagesToScan}...`
-            );
-          },
-          signal
+    const Tesseract = await import('tesseract.js');
+    const sharedWorker = await Tesseract.createWorker('eng', 1);
+    try {
+      for (let p = 1; p <= pagesToScan; p++) {
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+        onProgress?.(
+          55 + Math.round(((p - 1) / pagesToScan) * 42),
+          `Scanning PDF page ${p} of ${pagesToScan}...`
         );
-        if (text) ocrTexts.push(text);
-        totalConf += confidence;
+        const page = await pdfDoc.getPage(p);
+        const viewport = page.getViewport({ scale: 1.8 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+          if (p === 1) {
+            firstPageCompressed = await compressImageForVision(canvas, 1500);
+          }
+          const { text, confidence } = await runEnglishOcrOnSource(
+            canvas,
+            undefined,
+            signal,
+            sharedWorker
+          );
+          if (text) ocrTexts.push(text);
+          totalConf += confidence;
+        }
       }
+    } finally {
+      await sharedWorker.terminate();
     }
 
     const combinedOcr = ocrTexts.join('\n\n').trim() || selectableText;
@@ -556,10 +642,22 @@ export function parseRawTextLocallyToResume(params: {
   const contactHeaderSlice = text.slice(0, 4000);
 
   const emailMatch = contactHeaderSlice.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-  const phoneMatch = contactHeaderSlice.match(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,4}\)?[\s.-]?)?\d{3,5}[\s.-]?\d{4}/);
+  // Match realistic phone numbers (>= 7 digits) while rejecting bare year ranges like 2021 - 2025
+  const phoneCandidates = contactHeaderSlice.match(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,5}\)?[\s.-]?)\d{3,5}[\s.-]?\d{4,5}/g) || [];
+  const phoneMatch = phoneCandidates.find((cand) => {
+    const digits = cand.replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 15) return false;
+    if (/^(19|20)\d{2}[\s.-]+(19|20)\d{2}$/.test(cand.trim())) return false;
+    return true;
+  });
   const urlMatches = Array.from(new Set(contactHeaderSlice.match(/https?:\/\/[^\s,)]+/gi) || [])).slice(0, 4);
 
-  const firstLine = lines[0] && lines[0].length <= 60 && !lines[0].includes('@') ? lines[0] : '';
+  const isGenericHeader = (s: string) =>
+    /^(resume|curriculum\s+vitae|cv|bio[-\s]?data|profile)$/i.test(s.replace(/[^a-z\s-]/gi, '').trim());
+  const nameLineIdx = lines.findIndex(
+    (l, idx) => idx < 3 && l.length <= 60 && !l.includes('@') && !/^https?:/i.test(l) && !isGenericHeader(l)
+  );
+  const firstLine = nameLineIdx >= 0 ? lines[nameLineIdx] : '';
   const chosenTemplate: TemplateId =
     params.templateId && TEMPLATE_DEFINITIONS[params.templateId] ? params.templateId : 'fresher';
   const title = params.targetRole?.trim()
@@ -574,57 +672,68 @@ export function parseRawTextLocallyToResume(params: {
   resume.content.personal.fullName = firstLine;
   resume.content.personal.headline = (params.targetRole || '').slice(0, 140);
   resume.content.personal.email = emailMatch?.[0] || '';
-  resume.content.personal.phone = phoneMatch?.[0]?.trim().slice(0, 40) || '';
+  resume.content.personal.phone = phoneMatch?.trim().slice(0, 40) || '';
   resume.content.personal.links = urlMatches.map((url) => ({
     label: url.includes('linkedin') ? 'LinkedIn' : url.includes('github') ? 'GitHub' : 'Link',
     url: url.slice(0, 300),
   }));
 
-  // Partition lines by common section headings
+  // Partition lines by common section headings (stripping OCR punctuation noise)
   const sectionBuckets: Record<string, string[]> = { intro: [] };
   let activeKey = 'intro';
 
-  for (let i = firstLine ? 1 : 0; i < lines.length; i++) {
+  for (let i = 0; i < lines.length; i++) {
+    if (i === nameLineIdx) continue;
     const line = lines[i];
-    const cleanHeader = line.replace(/[:\-–—]/g, '').trim().toLowerCase();
-    if (cleanHeader.length <= 32) {
-      if (/^(summary|objective|profile|about)$/.test(cleanHeader)) {
+    const cleanHeader = line.replace(/[:\-–—|_•=]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (cleanHeader.length <= 38) {
+      if (/^(summary|objective|career objective|professional summary|profile|about|about me)$/.test(cleanHeader)) {
         activeKey = 'summary';
         sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
         continue;
       }
-      if (/^(experience|work experience|employment|career history)$/.test(cleanHeader)) {
+      if (/^(experience|work experience|professional experience|work history|employment|career history)$/.test(cleanHeader)) {
         activeKey = 'experience';
         sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
         continue;
       }
-      if (/^(internships?)$/.test(cleanHeader)) {
+      if (/^(internships?|industrial training)$/.test(cleanHeader)) {
         activeKey = 'internships';
         sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
         continue;
       }
-      if (/^(education|academics?|qualifications?)$/.test(cleanHeader)) {
+      if (/^(education|academics?|academic background|qualifications?|education & qualifications?)$/.test(cleanHeader)) {
         activeKey = 'education';
         sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
         continue;
       }
-      if (/^(projects?|key projects)$/.test(cleanHeader)) {
+      if (/^(projects?|key projects|academic projects|selected projects)$/.test(cleanHeader)) {
         activeKey = 'projects';
         sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
         continue;
       }
-      if (/^(skills?|technical skills|core competencies)$/.test(cleanHeader)) {
+      if (/^(skills?|technical skills|core skills|core competencies|key skills)$/.test(cleanHeader)) {
         activeKey = 'skills';
         sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
         continue;
       }
-      if (/^(certifications?|licenses?)$/.test(cleanHeader)) {
+      if (/^(certifications?|licenses?|courses & certifications)$/.test(cleanHeader)) {
         activeKey = 'certifications';
         sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
         continue;
       }
-      if (/^(achievements?|awards?|honors?)$/.test(cleanHeader)) {
+      if (/^(achievements?|awards?|honors?|honours?)$/.test(cleanHeader)) {
         activeKey = 'achievements';
+        sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
+        continue;
+      }
+      if (/^(publications?|research papers)$/.test(cleanHeader)) {
+        activeKey = 'publications';
+        sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
+        continue;
+      }
+      if (/^(languages?)$/.test(cleanHeader)) {
+        activeKey = 'languages';
         sectionBuckets[activeKey] = sectionBuckets[activeKey] || [];
         continue;
       }

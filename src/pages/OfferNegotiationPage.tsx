@@ -151,9 +151,12 @@ export const OfferNegotiationPage: React.FC = () => {
   const { addToast, aiQuota } = useUiStore();
   const isPro = !isGuest && plan === 'pro';
 
+  const ownerStorageKey = `${STORAGE_KEY}_${getStorageContext()?.uid || 'anon'}`;
+
   const [calc, setCalc] = useState<SavedOfferCalcState>(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const scopedKey = `${STORAGE_KEY}_${useAuthStore.getState().getStorageContext()?.uid || 'anon'}`;
+      const raw = localStorage.getItem(scopedKey);
       if (raw) {
         const parsed = JSON.parse(raw) as SavedOfferCalcState;
         if (parsed?.offerA && parsed?.offerB && parsed?.currency) return parsed;
@@ -193,11 +196,12 @@ export const OfferNegotiationPage: React.FC = () => {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(calc));
+      localStorage.setItem(ownerStorageKey, JSON.stringify(calc));
+      localStorage.removeItem(STORAGE_KEY);
     } catch {
       // ignore quota error
     }
-  }, [calc]);
+  }, [calc, ownerStorageKey]);
 
   const activeResume = useMemo(
     () => resumes.find((r) => r.id === selectedResumeId) || resumes[0] || null,
