@@ -19,8 +19,21 @@ const signupSchema = loginSchema.extend({
 function friendlyAuthError(err: unknown): string {
   const code =
     err && typeof err === 'object' && 'code' in err ? String((err as { code: string }).code) : '';
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+  if (code.includes('unauthorized-domain')) {
+    return `Sign-in is not yet authorized for "${host}". Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, or tap "Continue as guest (saved locally)" to start immediately.`;
+  }
   if (code.includes('operation-not-allowed')) {
     return 'Email/Password sign-in is not yet enabled in your Firebase Console. Use Google Sign-In or Guest Mode right now, or enable Email/Password under Firebase Console → Authentication → Sign-in method.';
+  }
+  if (code.includes('popup-blocked')) {
+    return 'Browser blocked the Google sign-in popup. Allow popups for this site or use Email/Password / Guest Mode.';
+  }
+  if (code.includes('too-many-requests')) {
+    return 'Too many sign-in attempts. Please wait a minute and try again.';
+  }
+  if (code.includes('network-request-failed')) {
+    return 'Network error while reaching Firebase Auth. Check your connection or try Guest Mode (works offline).';
   }
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
     return 'Email or password is incorrect. Please check and try again.';

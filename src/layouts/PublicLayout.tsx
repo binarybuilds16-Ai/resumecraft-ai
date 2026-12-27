@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
@@ -12,9 +12,38 @@ import {
   scrollToAnchor,
   TabVisibilityGuard,
 } from '../components/motion/MotionPrimitives';
-import { Button } from '../components/ui/Primitives';
+import { Button, SkeletonBlock } from '../components/ui/Primitives';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useUiStore } from '../stores/useUiStore';
+
+const prefetchedRoutes = new Set<string>();
+function prefetchPublicRoute(path: string) {
+  if (prefetchedRoutes.has(path)) return;
+  prefetchedRoutes.add(path);
+  if (path === '/templates' || path === '/pricing' || path === '/contact') {
+    void import('../pages/PublicPages');
+  } else if (path === '/login' || path === '/signup') {
+    void import('../pages/AuthPages');
+  } else if (path === '/create') {
+    void import('../pages/CreateResumePage');
+  } else if (path === '/app') {
+    void import('../layouts/AppLayout');
+  }
+}
+
+const PublicOutletFallback: React.FC = () => (
+  <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div className="space-y-4">
+      <SkeletonBlock className="h-8 w-52" />
+      <SkeletonBlock className="h-4 w-80 max-w-full" />
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <SkeletonBlock className="h-40 w-full rounded-[20px]" />
+        <SkeletonBlock className="h-40 w-full rounded-[20px]" />
+        <SkeletonBlock className="h-40 w-full rounded-[20px]" />
+      </div>
+    </div>
+  </div>
+);
 
 export const PublicLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -156,6 +185,8 @@ export const PublicLayout: React.FC = () => {
                 <Link
                   key={item.key}
                   to={item.to}
+                  onPointerEnter={() => prefetchPublicRoute(item.to)}
+                  onTouchStart={() => prefetchPublicRoute(item.to)}
                   className={`nav-link-hover relative py-1 transition-colors hover:text-[var(--ink)] whitespace-nowrap shrink-0 ${
                     item.active ? 'text-[var(--ink)]' : ''
                   }`}
@@ -195,6 +226,8 @@ export const PublicLayout: React.FC = () => {
             <span className="hidden sm:inline-flex">
               <Button
                 size="sm"
+                onPointerEnter={() => prefetchPublicRoute('/create')}
+                onTouchStart={() => prefetchPublicRoute('/create')}
                 onClick={() => navigate('/create')}
               >
                 {isLoggedIn ? 'New resume' : 'Start free'}
@@ -269,7 +302,9 @@ export const PublicLayout: React.FC = () => {
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         <PageTransition routeKey={location.pathname}>
-          <Outlet />
+          <Suspense fallback={<PublicOutletFallback />}>
+            <Outlet />
+          </Suspense>
         </PageTransition>
       </main>
 

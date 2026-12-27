@@ -1,5 +1,5 @@
 import { fetchAdminAccess } from '../services/platformClient';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -30,7 +30,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { CommandPalette } from '../components/CommandPalette';
 import { MOTION_EASE, PageTransition } from '../components/motion/MotionPrimitives';
 import { PWAInstallButton } from '../components/PWAInstall';
-import { Button } from '../components/ui/Primitives';
+import { Button, SkeletonBlock } from '../components/ui/Primitives';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useResumeStore } from '../stores/useResumeStore';
 import { useUiStore } from '../stores/useUiStore';
@@ -485,7 +485,20 @@ export const AppLayout: React.FC = () => {
 
         <main id="main-content" tabIndex={-1} className={`flex-1 ${isBuilderRoute ? '' : 'pb-20 lg:pb-8'}`}>
           <PageTransition routeKey={location.pathname}>
-            <Outlet />
+            <Suspense
+              fallback={
+                <div className="mx-auto max-w-6xl space-y-4 px-4 py-8 sm:px-6">
+                  <SkeletonBlock className="h-7 w-48" />
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <SkeletonBlock className="h-36 w-full rounded-[20px]" />
+                    <SkeletonBlock className="h-36 w-full rounded-[20px]" />
+                    <SkeletonBlock className="h-36 w-full rounded-[20px]" />
+                  </div>
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </PageTransition>
         </main>
 

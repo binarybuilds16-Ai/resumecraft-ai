@@ -94,9 +94,9 @@ export const PageTransition: React.FC<{
   return (
     <motion.div
       key={routeKey}
-      initial={{ opacity: 0.96 }}
+      initial={{ opacity: 0.98 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.14, ease: MOTION_EASE }}
+      transition={{ duration: 0.08, ease: MOTION_EASE }}
       className={className}
     >
       {children}
@@ -284,7 +284,7 @@ export const ScrollProgressBar: React.FC = () => {
   return (
     <motion.div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-[var(--accent)]/85"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 hidden h-[2px] origin-left bg-[var(--accent)]/85 md:block"
       style={{ scaleX }}
     />
   );

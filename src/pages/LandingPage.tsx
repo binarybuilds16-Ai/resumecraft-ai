@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import {
   AnimatedBar,
-  InteractiveTiltCard,
   MOTION_EASE,
   Reveal,
   StaggerGroup,
@@ -179,8 +178,7 @@ const HeroPreviewCard = React.memo(() => {
       transition={{ duration: 0.32, delay: 0.08, ease: MOTION_EASE }}
       className="min-w-0 lg:col-span-6"
     >
-      <InteractiveTiltCard maxTilt={4}>
-        <Card glass className="overflow-hidden p-4 sm:p-5">
+      <Card glass className="overflow-hidden p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
           <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--muted)]">
             <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ink)]">
@@ -252,8 +250,7 @@ const HeroPreviewCard = React.memo(() => {
             <span className="rc-icon-nudge inline-block" aria-hidden="true">→</span>
           </Link>
         </div>
-        </Card>
-      </InteractiveTiltCard>
+      </Card>
     </motion.div>
   );
 });
@@ -350,7 +347,7 @@ export const LandingPage: React.FC = () => {
   return (
     <div>
       {/* 1. Simplified Hero — above-the-fold clarity on both mobile and desktop */}
-      <section className="hero-ambient-wash rc-hero-grid relative overflow-x-clip">
+      <section className="hero-ambient-wash relative overflow-x-clip">
         <div className="mx-auto max-w-6xl px-4 pt-10 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:pt-18 lg:pb-22">
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <StaggerGroup immediate staggerDelay={0.05} className="min-w-0 lg:col-span-6">

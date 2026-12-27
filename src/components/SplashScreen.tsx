@@ -28,9 +28,9 @@ export const SplashScreen: React.FC = () => {
       // Ignore storage errors in private contexts
     }
 
-    // Hold the finished frame briefly after the 1.3s animation, then fade out cleanly
-    const fadeTimer = window.setTimeout(() => setFading(true), 1360);
-    const removeTimer = window.setTimeout(() => setVisible(false), 1640);
+    // Hold the finished frame briefly, then fade out quickly without blocking clicks
+    const fadeTimer = window.setTimeout(() => setFading(true), 920);
+    const removeTimer = window.setTimeout(() => setVisible(false), 1180);
 
     return () => {
       window.clearTimeout(fadeTimer);
@@ -43,12 +43,8 @@ export const SplashScreen: React.FC = () => {
   return (
     <div
       role="presentation"
-      onClick={() => {
-        setFading(true);
-        window.setTimeout(() => setVisible(false), 240);
-      }}
-      className={`rc-splash-overlay fixed inset-0 z-[100] flex items-center justify-center bg-[var(--bg)] px-6 ${
-        fading ? 'pointer-events-none opacity-0' : 'opacity-100'
+      className={`rc-splash-overlay pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-[var(--bg)] px-6 ${
+        fading ? 'opacity-0' : 'opacity-100'
       }`}
     >
       <div className="flex flex-col items-center">

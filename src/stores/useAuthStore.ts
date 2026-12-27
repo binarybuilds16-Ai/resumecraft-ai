@@ -262,9 +262,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         { uid: res.user.uid, isGuest: false },
         { displayName: res.user.displayName || 'Member', email: res.user.email || '' }
       );
-      await syncPendingGuestDrafts(res.user.uid);
-      const nextPlan = await fetchPlanForSignedInUser(res.user);
-      set({ user: res.user, profile, plan: nextPlan, isGuest: false, emailUnverified: false });
+      set({ user: res.user, profile, plan: 'free', isGuest: false, emailUnverified: false });
+      void syncPendingGuestDrafts(res.user.uid);
+      void fetchPlanForSignedInUser(res.user).then((resolvedPlan) => {
+        if (auth.currentUser?.uid === res.user.uid) {
+          set({ plan: resolvedPlan });
+        }
+      });
     }
   },
 
@@ -278,9 +282,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       { uid: res.user.uid, isGuest: false },
       { displayName: res.user.displayName || email.split('@')[0], email: res.user.email || email }
     );
-    await syncPendingGuestDrafts(res.user.uid);
-    const nextPlan = await fetchPlanForSignedInUser(res.user);
-    set({ user: res.user, profile, plan: nextPlan, isGuest: false, emailUnverified: false });
+    set({ user: res.user, profile, plan: 'free', isGuest: false, emailUnverified: false });
+    void syncPendingGuestDrafts(res.user.uid);
+    void fetchPlanForSignedInUser(res.user).then((resolvedPlan) => {
+      if (auth.currentUser?.uid === res.user.uid) {
+        set({ plan: resolvedPlan });
+      }
+    });
   },
 
   signUpWithEmail: async (name, email, password) => {
