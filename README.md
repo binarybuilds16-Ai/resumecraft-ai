@@ -1,6 +1,6 @@
 # ResumeCraft AI
 
-English-only AI resume builder featuring 50 structured templates (including 13 portrait layouts), multimodal import (PDF, DOCX, TXT, JSON backup, OCR scan, camera capture, and voice dictation), live split-pane editing with 14 ATS-friendly resume fonts, deterministic ATS health checks, job match tailoring, cover letter tools, shareable portfolios, and PDF/DOCX/TXT/HTML/JSON exports.
+AI resume builder featuring 50 structured templates (including 13 portrait layouts), multimodal import (PDF, DOCX, TXT, JSON backup, OCR scan, camera capture, and voice dictation), live split-pane editing with 14 ATS-friendly resume fonts, deterministic ATS health checks, job match tailoring, cover letter tools, shareable portfolios, and PDF/DOCX/TXT/HTML/JSON exports.
 
 ## Quick Start (Local & Google Antigravity)
 
