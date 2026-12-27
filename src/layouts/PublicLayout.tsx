@@ -8,7 +8,9 @@ import {
   MOTION_EASE,
   PageTransition,
   Reveal,
+  ScrollProgressBar,
   scrollToAnchor,
+  TabVisibilityGuard,
 } from '../components/motion/MotionPrimitives';
 import { Button } from '../components/ui/Primitives';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -108,6 +110,8 @@ export const PublicLayout: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
+      <TabVisibilityGuard />
+      <ScrollProgressBar />
       <a href="#main-content" className="rc-skip">Skip to content</a>
       <header
         className={`glass-nav sticky top-0 z-40 border-b ${

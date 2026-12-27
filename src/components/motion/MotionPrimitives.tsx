@@ -1,6 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { motion, useReducedMotion, type HTMLMotionProps } from 'motion/react';
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  type HTMLMotionProps,
+} from 'motion/react';
 import { ArrowUp } from 'lucide-react';
 
 export const MOTION_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -258,3 +265,120 @@ export const BackToTopButton: React.FC<{ className?: string }> = ({ className = 
     <span>Back to top</span>
   </button>
 );
+
+/**
+ * 2px GPU-composited scroll progress indicator pinned to the top viewport edge.
+ * Hidden automatically when prefers-reduced-motion is enabled.
+ */
+export const ScrollProgressBar: React.FC = () => {
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
+  });
+
+  if (reduced) return null;
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-[var(--accent)]/85"
+      style={{ scaleX }}
+    />
+  );
+};
+
+/**
+ * Lightweight CSS-perspective 3D tilt wrapper for hero showcases (zero WebGL overhead).
+ * Automatically falls back to a flat static container on touch pointers and reduced motion.
+ */
+export const InteractiveTiltCard: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  maxTilt?: number;
+}> = ({ children, className = '', maxTilt = 4.5 }) => {
+  const reduced = useReducedMotion();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [canHover, setCanHover] = useState(false);
+
+  const rotateX = useMotionValue(0);
+  const rotateY = useMotionValue(0);
+  const smoothX = useSpring(rotateX, { stiffness: 220, damping: 24, mass: 0.6 });
+  const smoothY = useSpring(rotateY, { stiffness: 220, damping: 24, mass: 0.6 });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || reduced) {
+      setCanHover(false);
+      return;
+    }
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const update = () => setCanHover(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, [reduced]);
+
+  if (!canHover || reduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    rotateY.set(px * maxTilt * 2);
+    rotateX.set(-py * maxTilt * 2);
+  };
+
+  const handlePointerLeave = () => {
+    rotateX.set(0);
+    rotateY.set(0);
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className={className}
+      style={{ perspective: '1100px' }}
+    >
+      <motion.div
+        style={{
+          rotateX: smoothX,
+          rotateY: smoothY,
+          transformStyle: 'preserve-3d',
+          willChange: 'transform',
+        }}
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
+};
+
+/**
+ * Pauses decorative CSS animations while the browser tab is hidden to conserve battery and CPU.
+ */
+export const TabVisibilityGuard: React.FC = () => {
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const sync = () => {
+      document.documentElement.classList.toggle('rc-tab-hidden', document.hidden);
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      document.documentElement.classList.remove('rc-tab-hidden');
+    };
+  }, []);
+
+  return null;
+};
+

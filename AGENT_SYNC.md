@@ -52,6 +52,11 @@
 
 ## Change Log (Newest First)
 
+- **2026-12-27 (Antigravity) — UI/UX, Motion Graphics & Performance Upgrade:**
+  - Evaluated Motion, GSAP, Lenis, Lottie, Rive, Three.js, React Three Fiber, and Lucide React; kept existing `motion` + `lucide-react` + native CSS/SVG (`0` new runtime deps, `+20.87 KiB` PWA precache).
+  - Added `ScrollProgressBar`, `InteractiveTiltCard` (CSS perspective, desktop pointer only), `TabVisibilityGuard`, `.rc-hero-grid`, selective `.is-scrolled` glassmorphism, and lazy-loaded `ResumeFlowShowcase` (`7.84 kB` / `2.55 kB` gzip).
+  - Verified with `npm run lint`, `npm run lint:rules`, `npm run build` (`1.42s`), and `npm run verify` (`21/21`). See `docs/UI_UX_MOTION_UPGRADE.md`.
+
 - **2026-12-27 (Antigravity) — 6-Item Security Checklist Hardening:**
   - Confirmed **01** API keys stay server-side only (zero private `VITE_*` vars in `src/` or `dist/`); **04** `firestore.rules` default-deny + `002_rls_and_storage.sql` RLS enabled on all 17 tables.
   - **02** Added per-user rate limits on `/api/v1/billing/razorpay/verify` (15/min), `/restore` (10/min), and `/google-play/verify` (10/min) in `server.ts`.
