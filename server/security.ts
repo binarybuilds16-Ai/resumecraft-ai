@@ -8,7 +8,6 @@ const GOOGLE_CERTS_URL =
 
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
-const DEFAULT_ADMIN_EMAIL = 'binarybuilds16@gmail.com';
 
 interface CertCache {
   certs: Record<string, string>;
@@ -188,7 +187,7 @@ export function verifySupabaseJwt(rawToken: string): VerifiedUser | null {
       aud?: unknown;
       role?: unknown;
       email_confirmed_at?: unknown;
-      user_metadata?: { email_verified?: unknown };
+      email_verified?: boolean;
     };
 
     const nowSec = Math.floor(Date.now() / 1000);
@@ -205,7 +204,7 @@ export function verifySupabaseJwt(rawToken: string): VerifiedUser | null {
     }
 
     const emailVerified =
-      payload.user_metadata?.email_verified === true ||
+      payload.email_verified === true ||
       (typeof payload.email_confirmed_at === 'string' && payload.email_confirmed_at.length > 0);
 
     return {
@@ -237,7 +236,7 @@ export async function verifyBearerAuth(authHeader: string | undefined): Promise<
  * Server-side Admin RBAC allowlist. Never trusts client flags or self-claimed roles.
  */
 export function getAdminEmailAllowlist(): string[] {
-  const configured = process.env.ADMIN_EMAILS || DEFAULT_ADMIN_EMAIL;
+  const configured = process.env.ADMIN_EMAILS || '';
   return configured
     .split(',')
     .map((e) => e.trim().toLowerCase())
@@ -513,10 +512,8 @@ export function isSafeExternalUrl(rawUrl: string, allowedHosts?: string[]): bool
 // ---------------------------------------------------------------------------
 
 export function getTrustedClientIp(req: IncomingMessage & { ip?: string }): string {
-  // Trust Cloudflare edge IP only when explicitly behind Cloudflare (TRUST_CF_HEADERS=1 or prod + cf-ray)
-  const trustCf =
-    process.env.TRUST_CF_HEADERS === '1' ||
-    (process.env.NODE_ENV === 'production' && typeof req.headers['cf-ray'] === 'string');
+  // Only enable behind a trusted Cloudflare ingress.
+  const trustCf = process.env.TRUST_CF_HEADERS === '1';
   if (trustCf) {
     const cfIp = req.headers['cf-connecting-ip'];
     if (typeof cfIp === 'string' && cfIp.trim()) return cfIp.trim();
@@ -543,6 +540,8 @@ export function isOriginAllowed(origin: string | undefined, hostHeader: string |
   if (!origin) return true;
   try {
     const parsedOrigin = new URL(origin);
+    if (!['http:', 'https:'].includes(parsedOrigin.protocol) || parsedOrigin.origin !== origin) return false;
+    if (process.env.NODE_ENV === 'production' && parsedOrigin.protocol !== 'https:') return false;
     if (hostHeader && parsedOrigin.host.toLowerCase() === hostHeader.toLowerCase()) {
       return true;
     }
@@ -557,7 +556,7 @@ export function isOriginAllowed(origin: string | undefined, hostHeader: string |
       }
     }
     // Allow local loopback development origins; deploy origins must be configured via APP_URL / ALLOWED_ORIGINS
-    if (parsedOrigin.hostname === 'localhost' || parsedOrigin.hostname === '127.0.0.1') {
+    if (process.env.NODE_ENV !== 'production' && ['localhost', '127.0.0.1'].includes(parsedOrigin.hostname)) {
       return true;
     }
     return false;
@@ -625,6 +624,10 @@ export function checkRateLimit(
 }
 
 export function applySecurityHeaders(res: ServerResponse, isApi: boolean): void {
+  res.setHeader('X-Frame-Options', 'DENY');
+  if (isApi || process.env.NODE_ENV === 'production') {
+    res.setHeader('Content-Security-Policy', isApi ? "default-src 'none'; frame-ancestors 'none'" : "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com https://www.gstatic.com https://checkout.razorpay.com https://challenges.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net");
+  }
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');

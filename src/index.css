@@ -556,3 +556,22 @@ details[open] > .rc-accordion-body {
 
 
 
+
+.rc-skip {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 9999;
+  transform: translateY(-160%);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+}
+.rc-skip:focus { transform: none; }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--ink) !important;
+  outline-offset: 3px;
+  scroll-margin-block: 6rem;
+}
+#main-content { scroll-margin-top: 5rem; }

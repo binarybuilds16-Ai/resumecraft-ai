@@ -1,5 +1,11 @@
 # ResumeCraft AI — Project Status
 
+## Current local review — pending deployment
+
+See [security and privacy review](docs/SECURITY_AND_PRIVACY.md). The current Vercel routing uses api/index.ts with Express. This checkout has no private .env file. Admin access now requires a server allowlist. On Vercel, support submissions require confirmed Supabase storage. Confirm deployment settings before release. Local typecheck, Firestore lint, build and 20 verification cases passed. Guest export, cancellation, deletion and unreadable-data handling were checked in isolated Chromium sessions. Firebase Auth and Firestore emulator tests passed with 51 versions. Hosted Firebase remains unverified. The Supabase Free project was inactive. Support SQL passed locally with simulated REST. See [integration notes](docs/INTEGRATIONS.md).
+
+## Historical baseline
+
 > **Last updated**: December 18, 2026 (Local Windows Initialization & Audit)  
 > **Runtime**: Local Express + Vite (independent of Google AI Studio) · **Budget mode**: ₹0 Free Tier
 

@@ -81,18 +81,7 @@ export const useUiStore = create<UiState>((set) => ({
   },
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   setAiQuota: (aiQuota) => set({ aiQuota }),
-  trackEvent: (event, meta) => {
-    // Privacy-friendly local analytics ledger (no PII, no third-party trackers)
-    try {
-      const key = 'resumecraft_events_v1';
-      const raw = localStorage.getItem(key);
-      const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-      list.push({ event, ts: Date.now(), ...(meta || {}) });
-      localStorage.setItem(key, JSON.stringify(list.slice(-100)));
-    } catch {
-      // ignore
-    }
-
+  trackEvent: (event) => {
     if (event === 'resume_created') {
       trackPlatformTelemetry({ event: 'resume_created' });
     } else if (event.startsWith('export_')) {

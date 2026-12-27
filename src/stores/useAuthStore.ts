@@ -1,3 +1,4 @@
+import { clearAdminSessionToken } from '../services/platformClient';
 import {
   createUserWithEmailAndPassword,
   deleteUser,
@@ -12,7 +13,6 @@ import {
 } from 'firebase/auth';
 import { create } from 'zustand';
 import {
-  clearGuestWorkspace,
   deleteAllUserData,
   ensureUserProfile,
   migrateGuestWorkspaceToCloud,
@@ -25,6 +25,16 @@ import { applyThemeToDocument, useUiStore } from './useUiStore';
 
 const GUEST_MODE_FLAG = 'resumecraft_guest_mode';
 const GUEST_ID_KEY = 'resumecraft_guest_id';
+
+export const COMPOSER_SESSION_KEY = 'resumecraft_create_draft_v1';
+
+function clearSessionData() {
+  clearAdminSessionToken();
+  try {
+    sessionStorage.removeItem(COMPOSER_SESSION_KEY);
+    sessionStorage.removeItem('rc_adult_v1');
+  } catch { /* Browser storage is unavailable. */ }
+}
 
 let migrationInFlightUid: string | null = null;
 
@@ -40,6 +50,12 @@ async function syncPendingGuestDrafts(uid: string): Promise<void> {
         variant: 'success',
       });
     }
+  } catch {
+    useUiStore.getState().addToast({
+      title: 'Guest sync did not finish',
+      description: 'Local drafts were retained. Check your connection and browser storage before retrying.',
+      variant: 'warning',
+    });
   } finally {
     if (migrationInFlightUid === uid) {
       migrationInFlightUid = null;
@@ -183,14 +199,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           });
         }
       } else {
-        const guestActive =
-          typeof window !== 'undefined' && localStorage.getItem(GUEST_MODE_FLAG) === '1';
+        let guestActive = false;
+        try { guestActive = localStorage.getItem(GUEST_MODE_FLAG) === '1'; } catch { /* Storage blocked. */ }
         if (guestActive) {
           const gid = getOrCreateGuestId();
           const profile = await ensureUserProfile(
             { uid: gid, isGuest: true },
             { displayName: 'Guest User', email: '' }
-          );
+          ).catch(() => null);
+          if (!profile) {
+            set({ user: null, profile: null, isGuest: false, authReady: true, plan: 'free' });
+            useUiStore.getState().addToast({ title: 'Guest data could not be opened', variant: 'error' });
+            return;
+          }
           set({
             user: null,
             profile,
@@ -277,15 +298,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   enterGuestMode: async () => {
     const gid = getOrCreateGuestId();
+    const profile = await ensureUserProfile(
+      { uid: gid, isGuest: true },
+      { displayName: 'Guest User', email: '' }
+    );
     try {
       localStorage.setItem(GUEST_MODE_FLAG, '1');
     } catch {
       // ignore
     }
-    const profile = await ensureUserProfile(
-      { uid: gid, isGuest: true },
-      { displayName: 'Guest User', email: '' }
-    );
     set({
       user: null,
       profile,
@@ -298,6 +319,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    clearSessionData();
     const { isGuest } = get();
     if (isGuest) {
       try {
@@ -326,21 +348,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   deleteAccountAndData: async () => {
     const ctx = get().getStorageContext();
-    if (!ctx) return;
+    if (!ctx) throw new Error('SIGN_IN_REQUIRED');
+    const current = auth.currentUser;
+    if (!ctx.isGuest) {
+      if (!current || current.uid !== ctx.uid) throw new Error('SIGN_IN_REQUIRED');
+      // Check the original sign-in time before issuing any destructive writes.
+      const signedInAt = Date.parse((await current.getIdTokenResult()).authTime);
+      if (!Number.isFinite(signedInAt) || Date.now() - signedInAt > 4 * 60_000) {
+        throw new Error('SIGN_IN_REQUIRED');
+      }
+    }
     await deleteAllUserData(ctx);
+    clearSessionData();
     if (ctx.isGuest) {
-      await clearGuestWorkspace();
       try {
         localStorage.removeItem(GUEST_MODE_FLAG);
-      } catch {
-        // ignore
-      }
-      set({ user: null, profile: null, isGuest: false });
-      return;
+        localStorage.removeItem(GUEST_ID_KEY);
+      } catch { /* Browser storage is unavailable. */ }
+    } else if (current) {
+      await deleteUser(current);
     }
-    if (auth.currentUser) {
-      await deleteUser(auth.currentUser);
-    }
-    set({ user: null, profile: null, isGuest: false });
+    set({ user: null, profile: null, plan: 'free', isGuest: false, emailUnverified: false });
   },
 }));

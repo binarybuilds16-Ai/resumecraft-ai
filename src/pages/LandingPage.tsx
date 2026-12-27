@@ -33,7 +33,6 @@ import {
   isProTemplate,
   TEMPLATE_DEFINITIONS,
 } from '../modules/templates/templateConfig';
-import { useAuthStore } from '../stores/useAuthStore';
 import { createSampleResume, TemplateId } from '../types/resume';
 
 const AUDIENCE_TRACKS = [
@@ -336,11 +335,9 @@ FeaturedTemplatesSection.displayName = 'FeaturedTemplatesSection';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const { enterGuestMode } = useAuthStore();
   const { proPriceFormatted, freePriceFormatted } = useLocalizedPricing(499);
 
-  const handleGuestStart = async () => {
-    await enterGuestMode();
+  const handleGuestStart = () => {
     navigate('/create');
   };
 
@@ -570,7 +567,7 @@ export const LandingPage: React.FC = () => {
                 Our non-negotiable guardrail
               </p>
               <h2 className="mt-3 font-display text-3xl font-normal tracking-[-0.02em] text-[var(--ink)] sm:text-4xl">
-                AI clarifies your work. It never invents your career.
+                Review AI suggestions for accuracy before exporting.
               </h2>
               <p className="mt-4 text-base leading-relaxed text-[var(--muted)]">
                 Every rewrite passes through a server-side verification check. If a number or
@@ -763,15 +760,15 @@ export const LandingPage: React.FC = () => {
                     <span className="font-display text-4xl text-[var(--ink)] tabular-nums">
                       {freePriceFormatted}
                     </span>
-                    <span className="text-sm text-[var(--muted)]">/ month forever</span>
+                    <span className="text-sm text-[var(--muted)]">/ month</span>
                   </div>
                   <ul className="mt-6 space-y-3 text-sm text-[var(--muted)]">
                     {[
                       '36 core resume templates + 14 ATS fonts & full editor controls',
-                      'Aligned PDF, Word (.docx), Plain Text & HTML exports (with subtle bottom-right logo)',
+                      'Branded PDF, restricted Word (.docx), Plain Text & HTML exports',
                       'Paste, upload, English OCR scan, camera capture & voice resume creation',
                       '10-rule Resume Health, Job Match, cloud drafts & version history',
-                      'Up to 20 grounded AI actions per day (3/day in Guest Mode)',
+                      'Daily AI limits vary by plan and availability',
                     ].map((line) => (
                       <li key={line} className="flex items-start gap-2.5">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
@@ -817,7 +814,7 @@ export const LandingPage: React.FC = () => {
                       '1-Click Batch JD Bullet Tailoring with side-by-side original diffs',
                       'Matched PDF Cover Letters, Referral DMs & Hiring Manager Cold Emails',
                       'Salary & Offer Negotiation Playbook (counter-offer emails & call scripts)',
-                      '5x daily AI quota (100/day), Mock Interviews, Portfolio Site & ad-free workspace',
+                      'Higher AI limits when available, Mock Interviews, Portfolio Site & ad-free workspace',
                     ].map((line) => (
                       <li key={line} className="flex items-start gap-2.5">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
@@ -838,7 +835,7 @@ export const LandingPage: React.FC = () => {
           </StaggerGroup>
 
           <p className="mt-8 text-center text-xs text-[var(--muted)]">
-            Cancel anytime · Instant watermark-free downloads · Secure payments
+            Review the total before paying. <a className="underline" href="/refunds">Refund policy</a>
           </p>
         </div>
       </section>

@@ -146,6 +146,7 @@ export interface AdminOverviewData {
     details: string;
     createdAt: number;
   }>;
+  feedbackUnavailable?: boolean;
   feedbackTickets: Array<{
     id: string;
     email: string;
@@ -492,7 +493,9 @@ export const AdminOpsTab: React.FC<{
           User Feedback &amp; Support Tickets ({data.feedbackTickets.length})
         </h2>
       </div>
-      {data.feedbackTickets.length === 0 ? (
+      {data.feedbackUnavailable ? (
+        <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Support storage is unavailable. Check the database connection.</p>
+      ) : data.feedbackTickets.length === 0 ? (
         <p className="mt-2 text-xs text-[var(--muted)]">No user feedback tickets submitted yet.</p>
       ) : (
         <div className="mt-3 space-y-2.5 text-xs">
@@ -502,7 +505,7 @@ export const AdminOpsTab: React.FC<{
                 <div>
                   <span className="font-semibold text-[var(--ink)]">{t.subject}</span>
                   <span className="ml-2 font-mono text-[10px] text-[var(--muted)] uppercase">
-                    [{t.category}] · {t.email}
+                    [{t.category}] · {t.email} · {t.id}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">

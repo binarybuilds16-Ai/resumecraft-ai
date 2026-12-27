@@ -1,5 +1,6 @@
+import { fetchAdminAccess } from '../services/platformClient';
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   BarChart3,
@@ -41,6 +42,19 @@ export const AppLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const reduced = useReducedMotion();
+
+  const [access, setAccess] = useState<{ uid: string; admin: boolean }>();
+  const canAdmin = !!user && !isGuest && access?.uid === user.uid && access.admin;
+  useEffect(() => {
+    let active = true;
+    setAccess(undefined);
+    if (user && !isGuest) {
+      void fetchAdminAccess().catch(() => false).then(admin => {
+        if (active) setAccess({ uid: user.uid, admin });
+      });
+    }
+    return () => { active = false; };
+  }, [user, isGuest]);
 
   const [scrolled, setScrolled] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -146,12 +160,7 @@ export const AppLayout: React.FC = () => {
       heading: 'Account',
       items: [
         { to: '/app/settings', label: 'Settings', icon: Settings, end: false },
-        ...(user?.email &&
-        (import.meta.env.VITE_ADMIN_EMAILS || 'binarybuilds16@gmail.com')
-          .split(',')
-          .map((e: string) => e.trim().toLowerCase())
-          .filter(Boolean)
-          .includes(user.email.toLowerCase())
+        ...(canAdmin
           ? [{ to: '/app/admin', label: 'Admin Panel', icon: ShieldCheck, end: false }]
           : []),
       ],
@@ -168,8 +177,14 @@ export const AppLayout: React.FC = () => {
     { to: '/app/portfolio', label: 'Portfolio', icon: Globe, end: false },
   ];
 
+  if (/^\/app\/admin\/?$/i.test(location.pathname) && !canAdmin) {
+    if (user && !isGuest && access?.uid !== user.uid) return <p role="status">Checking access…</p>;
+    return <Navigate to="/app" replace />;
+  }
+
   return (
     <div className="flex min-h-screen bg-[var(--bg)] text-[var(--ink)]">
+      <a href="#main-content" className="rc-skip">Skip to content</a>
       <CommandPalette />
 
       {/* Desktop persistent left sidebar */}
@@ -468,7 +483,7 @@ export const AppLayout: React.FC = () => {
           )}
         </AnimatePresence>
 
-        <main className={`flex-1 ${isBuilderRoute ? '' : 'pb-20 lg:pb-8'}`}>
+        <main id="main-content" tabIndex={-1} className={`flex-1 ${isBuilderRoute ? '' : 'pb-20 lg:pb-8'}`}>
           <PageTransition routeKey={location.pathname}>
             <Outlet />
           </PageTransition>

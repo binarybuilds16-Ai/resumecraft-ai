@@ -29,17 +29,13 @@ export interface StorageContext {
 }
 
 export async function getGuestWorkspace(guestId: string): Promise<GuestWorkspace> {
-  try {
-    const parsed = await readEncryptedLocalJson<GuestWorkspace>(GUEST_STORAGE_KEY);
-    if (parsed) {
-      return {
-        ...parsed,
-        applications: parsed.applications || [],
-        portfolios: parsed.portfolios || [],
-      };
-    }
-  } catch {
-    // Corrupted or unreadable vault — recreate clean guest workspace
+  const parsed = await readEncryptedLocalJson<GuestWorkspace>(GUEST_STORAGE_KEY);
+  if (parsed) {
+    return {
+      ...parsed,
+      applications: parsed.applications || [],
+      portfolios: parsed.portfolios || [],
+    };
   }
   const now = Date.now();
   const initial: GuestWorkspace = {
@@ -85,6 +81,9 @@ export function stripUndefined<T>(obj: T): T {
     return obj.map((item) => stripUndefined(item)) as unknown as T;
   }
   if (obj && typeof obj === 'object') {
+    // Firestore transforms such as serverTimestamp() must reach the SDK intact.
+    const prototype = Object.getPrototypeOf(obj);
+    if (prototype !== Object.prototype && prototype !== null) return obj;
     const clean: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
       if (v !== undefined) {

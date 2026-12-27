@@ -285,7 +285,7 @@ export const UpgradePage: React.FC = () => {
               <span className="font-display text-4xl text-[var(--ink)] tabular-nums">
                 {freePriceFormatted}
               </span>
-              <span className="text-xs text-[var(--muted)]">/ month forever</span>
+              <span className="text-xs text-[var(--muted)]">/ month</span>
             </div>
             <ul className="mt-5 space-y-2.5 text-xs text-[var(--muted)]">
               <li className="flex items-center gap-2">
@@ -302,7 +302,7 @@ export const UpgradePage: React.FC = () => {
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-                <span>20 daily AI actions ({meta?.quotas.guestDailyLimit ?? 3}/day Guest)</span>
+                <span>{meta?.quotas.freeDailyLimit ?? 20} daily AI actions ({meta?.quotas.guestDailyLimit ?? 3}/day Guest)</span>
               </li>
             </ul>
           </div>
@@ -361,7 +361,7 @@ export const UpgradePage: React.FC = () => {
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
-                <span>5x daily AI quota ({meta?.quotas.proDailyLimit ?? 100}/day), Mock Interviews, Portfolio &amp; ad-free</span>
+                <span>Daily AI quota ({meta?.quotas.proDailyLimit ?? 100}/day), Mock Interviews, Portfolio &amp; ad-free</span>
               </li>
             </ul>
           </div>
@@ -387,7 +387,7 @@ export const UpgradePage: React.FC = () => {
       </div>
 
       <p className="text-center text-xs text-[var(--muted)]">
-        Cancel anytime · Instant watermark-free downloads · Secure payments
+        Review the total before paying. <a className="underline" href="/refunds">Refund policy</a>
       </p>
 
       {/* Recent Credit Ledger */}

@@ -1,3 +1,5 @@
+import { CookieChoices, AdultAccess } from './components/PrivacyControls';
+import { Policy } from './pages/Policies';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
@@ -77,12 +79,6 @@ const PricingPage = lazy(() =>
 );
 const TemplatesGalleryPage = lazy(() =>
   import('./pages/PublicPages').then((m) => ({ default: m.TemplatesGalleryPage }))
-);
-const PrivacyPage = lazy(() =>
-  import('./pages/PublicPages').then((m) => ({ default: m.PrivacyPage }))
-);
-const TermsPage = lazy(() =>
-  import('./pages/PublicPages').then((m) => ({ default: m.TermsPage }))
 );
 const ContactPage = lazy(() =>
   import('./pages/PublicPages').then((m) => ({ default: m.ContactPage }))
@@ -171,19 +167,22 @@ export default function App() {
             </div>
           )}
           <ScrollManager />
+          <CookieChoices />
           <Suspense fallback={<RouteFallback />}>
           <Routes>
             {/* Public Marketing & Legal Routes */}
             <Route element={<PublicLayout />}>
               <Route path="/" element={<LandingPage />} />
-              <Route path="/create" element={<CreateResumePage />} />
+              <Route path="/create" element={<AdultAccess><CreateResumePage /></AdultAccess>} />
               <Route path="/pricing" element={<PricingPage />} />
               <Route path="/templates" element={<TemplatesGalleryPage />} />
-              <Route path="/login" element={<AuthPage mode="login" />} />
-              <Route path="/signup" element={<AuthPage mode="signup" />} />
+              <Route path="/login" element={<AdultAccess><AuthPage mode="login" /></AdultAccess>} />
+              <Route path="/signup" element={<AdultAccess><AuthPage mode="signup" /></AdultAccess>} />
               <Route path="/reset-password" element={<AuthPage mode="reset" />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<Policy page="privacy" />} />
+              <Route path="/terms" element={<Policy page="terms" />} />
+              <Route path="/cookies" element={<Policy page="cookies" />} />
+              <Route path="/refunds" element={<Policy page="refunds" />} />
               <Route path="/contact" element={<ContactPage />} />
             </Route>
 
@@ -195,7 +194,7 @@ export default function App() {
               path="/app"
               element={
                 <RequireWorkspace>
-                  <AppLayout />
+                  <AdultAccess><AppLayout /></AdultAccess>
                 </RequireWorkspace>
               }
             >

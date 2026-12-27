@@ -23,13 +23,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       primary:
         'bg-[var(--ink)] text-[var(--bg)] hover:bg-[var(--ink-hover)] hover:-translate-y-[1px] hover:shadow-sm',
       accent:
-        'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] hover:-translate-y-[1px] hover:shadow-sm',
+        'bg-[var(--accent)] text-white dark:text-[#0B0D10] hover:bg-[var(--accent-hover)] hover:-translate-y-[1px] hover:shadow-sm',
       secondary:
         'bg-[var(--surface)] text-[var(--ink)] border border-[var(--line-strong)] hover:bg-[var(--surface-subtle)] hover:border-[var(--ink)]/30',
       ghost:
         'bg-transparent text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)]',
       danger:
-        'bg-[var(--danger)] text-white hover:opacity-90',
+        'bg-[var(--danger)] text-white dark:text-[#0B0D10] hover:opacity-90',
     };
     return (
       <button
@@ -47,7 +47,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
   ({ className = '', ...props }, ref) => (
     <input
       ref={ref}
-      className={`min-h-[44px] w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]/70 transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
+      className={`min-h-[44px] w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
       {...props}
     />
   )
@@ -60,7 +60,7 @@ export const Textarea = React.forwardRef<
 >(({ className = '', ...props }, ref) => (
   <textarea
     ref={ref}
-    className={`w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]/70 transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
+    className={`w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
     {...props}
   />
 ));
@@ -123,14 +123,37 @@ export const Dialog: React.FC<{
 }> = ({ open, onClose, title, description, children, maxWidthClass = 'max-w-lg' }) => {
   const reduced = useReducedMotion();
 
+  const panel = React.useRef<HTMLDivElement>(null);
+  const titleId = React.useId();
+  const descriptionId = React.useId();
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    if (!open || !panel.current) return;
+    const trigger = document.activeElement;
+    const container = panel.current;
+    container.focus({ preventScroll: true });
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open]);
+
+  function handleKeys(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.defaultPrevented) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+      'button, input, textarea, select, a[href], [tabindex], [contenteditable="true"]'
+    )).filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length);
+    const index = controls.findIndex(el => el === document.activeElement);
+    const wrap = event.shiftKey ? index <= 0 : index < 0 || index === controls.length - 1;
+    if (!wrap) return;
+    event.preventDefault();
+    const target = event.shiftKey ? controls.at(-1) : controls[0];
+    (target ?? event.currentTarget).focus();
+  }
 
   return (
     <AnimatePresence>
@@ -144,7 +167,11 @@ export const Dialog: React.FC<{
           className="glass-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="dialog-title"
+          ref={panel}
+          tabIndex={-1}
+          onKeyDown={handleKeys}
+          aria-labelledby={titleId}
+          aria-describedby={description ? descriptionId : undefined}
           onClick={onClose}
         >
           <motion.div
@@ -158,10 +185,10 @@ export const Dialog: React.FC<{
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 id="dialog-title" className="font-display text-xl font-medium text-[var(--ink)]">
+                <h2 id={titleId} className="font-display text-xl font-medium text-[var(--ink)]">
                   {title}
                 </h2>
-                {description && <p className="mt-1 text-sm text-[var(--muted)]">{description}</p>}
+                {description && <p id={descriptionId} className="mt-1 text-sm text-[var(--muted)]">{description}</p>}
               </div>
               <button
                 type="button"
@@ -319,7 +346,7 @@ export class AppErrorBoundary extends React.Component<
               Something went wrong
             </h1>
             <p className="mt-2 text-sm text-[var(--muted)]">
-              We hit an unexpected issue while rendering this screen. Your saved data is safe.
+              This screen could not load. Check your latest changes after reopening the app.
             </p>
             <Button
               className="mt-6"

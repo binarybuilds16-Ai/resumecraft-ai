@@ -1,3 +1,4 @@
+import { supportStore } from './supportStore.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -485,7 +486,7 @@ class PlatformStore {
     }, 600);
   }
 
-  private flushRuntimeStateSync(): void {
+  private flushRuntimeStateSync(): boolean {
     try {
       const dir = path.dirname(this.runtimeFilePath);
       fs.mkdirSync(dir, { recursive: true });
@@ -512,8 +513,9 @@ class PlatformStore {
       const tmpPath = `${this.runtimeFilePath}.tmp`;
       fs.writeFileSync(tmpPath, JSON.stringify(snapshot), 'utf8');
       fs.renameSync(tmpPath, this.runtimeFilePath);
+      return true;
     } catch {
-      // Read-only filesystems silently stay in-memory
+      return false;
     }
   }
 
@@ -521,12 +523,12 @@ class PlatformStore {
    * Optional non-blocking Supabase PostgREST sync when SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY
    * are configured. Never leaks errors or blocks request execution.
    */
-  public syncSupabaseRow(table: string, row: Record<string, unknown>, onConflict?: string): void {
+  public async syncSupabaseRow(table: string, row: Record<string, unknown>, onConflict?: string): Promise<boolean> {
     const baseUrl = process.env.SUPABASE_URL?.trim().replace(/\/$/, '');
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-    if (!baseUrl || !serviceKey || process.env.NODE_ENV === 'test') return;
+    if (!baseUrl || !serviceKey || process.env.NODE_ENV === 'test') return false;
     const qs = onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : '';
-    void fetch(`${baseUrl}/rest/v1/${encodeURIComponent(table)}${qs}`, {
+    return fetch(`${baseUrl}/rest/v1/${encodeURIComponent(table)}${qs}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -537,9 +539,7 @@ class PlatformStore {
       redirect: 'error',
       signal: AbortSignal.timeout(4000),
       body: JSON.stringify(row),
-    }).catch(() => {
-      // Non-blocking best-effort sync
-    });
+    }).then(response => response.ok).catch(() => false);
   }
 
   public isProviderConfigured(id: AiProviderId): boolean {
@@ -761,16 +761,16 @@ class PlatformStore {
     });
   }
 
-  public addFeedback(params: {
+  public async addFeedback(params: {
     uid: string;
     email: string;
     category: FeedbackTicket['category'];
     subject: string;
     message: string;
-  }): FeedbackTicket {
+  }): Promise<FeedbackTicket | null> {
     const now = Date.now();
     const ticket: FeedbackTicket = {
-      id: `tkt_${crypto.randomUUID().slice(0, 10)}`,
+      id: crypto.randomUUID(),
       uid: params.uid,
       email: params.email,
       category: params.category,
@@ -781,21 +781,16 @@ class PlatformStore {
       createdAt: now,
       updatedAt: now,
     };
+    const storage = supportStore();
+    if (storage) return await storage.insert(ticket).catch(() => false) ? ticket : null;
+    const testing = process.env.NODE_ENV === 'test';
+    if (!testing && process.env.VERCEL === '1') return null;
     this.feedbackTickets.unshift(ticket);
+    if (!testing && process.env.VERCEL !== '1' && !this.flushRuntimeStateSync()) {
+      this.feedbackTickets.shift();
+      return null;
+    }
     if (this.feedbackTickets.length > 300) this.feedbackTickets.length = 300;
-    this.schedulePersistRuntimeState(true);
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ticket.uid);
-    this.syncSupabaseRow('feedback_tickets', {
-      user_id: isUuid ? ticket.uid : null,
-      email: ticket.email,
-      category: ticket.category,
-      subject: ticket.subject,
-      message: ticket.message,
-      status: ticket.status,
-      admin_note: ticket.adminNote,
-      created_at: new Date(ticket.createdAt).toISOString(),
-      updated_at: new Date(ticket.updatedAt).toISOString(),
-    });
     return ticket;
   }
 

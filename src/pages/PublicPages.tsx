@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Camera, Check, CheckCircle2, Mail } from 'lucide-react';
 import { AdSlot } from '../components/AdSlot';
@@ -40,15 +40,15 @@ export const PricingPage: React.FC = () => {
                 <span className="font-display text-4xl text-[var(--ink)] tabular-nums">
                   {freePriceFormatted}
                 </span>
-                <span className="text-sm text-[var(--muted)]">/ month forever</span>
+                <span className="text-sm text-[var(--muted)]">/ month</span>
               </div>
               <ul className="mt-6 space-y-3 text-sm text-[var(--muted)]">
                 {[
                   '36 core templates (Minimal, Fresher, Academic, Technical & Photo) + 14 ATS fonts',
-                  'Aligned PDF, Word (.docx), Plain Text & HTML exports (with subtle bottom-right logo)',
+                  'Branded PDF, restricted Word (.docx), Plain Text & HTML exports',
                   'Full editor formatting suite, cloud drafts & auto-saved version history',
                   'Paste, upload, English OCR camera scan & voice resume creation',
-                  '10-rule Resume Health check, Job Match scoring & 20 AI actions/day',
+                  '10-rule Resume Health check, Job Match scoring & limited AI use',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
@@ -92,7 +92,7 @@ export const PricingPage: React.FC = () => {
                   '1-Click Batch JD Bullet Tailoring with side-by-side original diffs',
                   'Matched PDF Cover Letters, Referral DMs & Hiring Manager Cold Emails',
                   'Salary & Offer Negotiation Playbook (counter-offer emails & call scripts)',
-                  '5x daily AI quota (100/day), Mock Interviews, Portfolio Site & ad-free workspace',
+                  'Higher AI limits when available, Mock Interviews, Portfolio Site & ad-free workspace',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
@@ -109,7 +109,7 @@ export const PricingPage: React.FC = () => {
       </StaggerGroup>
 
       <p className="mt-8 text-center text-xs text-[var(--muted)]">
-        Cancel anytime · Instant watermark-free downloads · Secure payments
+        Review the total before paying. <a className="underline" href="/refunds">Refund policy</a>
       </p>
     </div>
   );
@@ -198,66 +198,11 @@ export const TemplatesGalleryPage: React.FC = () => {
   );
 };
 
-export const PrivacyPage: React.FC = () => (
-  <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-    <p className="text-[13px] font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">Legal</p>
-    <h1 className="mt-2 font-display text-4xl font-normal text-[var(--ink)]">Privacy Policy</h1>
-    <p className="mt-2 text-sm text-[var(--muted)]">Last updated: December 2026</p>
-
-    <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-[var(--muted)]">
-      <section>
-        <h2 className="font-display text-xl font-medium text-[var(--ink)]">1. Data we store</h2>
-        <p className="mt-2">
-          When you create an account, we store your profile details, resumes, career history records, version snapshots, and job match analyses strictly inside your private user partition. Guest Mode keeps data exclusively in your local browser storage.
-        </p>
-      </section>
-      <section>
-        <h2 className="font-display text-xl font-medium text-[var(--ink)]">2. AI processing & consent</h2>
-        <p className="mt-2">
-          We ask for your explicit consent before sending resume snippets or uploaded document text to our server-side Gemini AI gateway. Document contents are never logged to persistent server logs or used to train public models.
-        </p>
-      </section>
-      <section>
-        <h2 className="font-display text-xl font-medium text-[var(--ink)]">3. Your rights (DPDP Act & GDPR)</h2>
-        <p className="mt-2">
-          You can export a complete JSON archive of your account or permanently delete your account and all associated resumes and claims at any time from Settings.
-        </p>
-      </section>
-    </div>
-  </article>
-);
-
-export const TermsPage: React.FC = () => (
-  <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-    <p className="text-[13px] font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">Legal</p>
-    <h1 className="mt-2 font-display text-4xl font-normal text-[var(--ink)]">Terms of Service</h1>
-    <p className="mt-2 text-sm text-[var(--muted)]">Last updated: December 2026</p>
-
-    <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-[var(--muted)]">
-      <section>
-        <h2 className="font-display text-xl font-medium text-[var(--ink)]">1. Accuracy responsibility</h2>
-        <p className="mt-2">
-          ResumeCraft AI is designed to avoid inventing facts and always shows suggestions for your review. You remain responsible for reviewing and confirming every detail on your final exported resume before submitting applications.
-        </p>
-      </section>
-      <section>
-        <h2 className="font-display text-xl font-medium text-[var(--ink)]">2. Fair use & quotas</h2>
-        <p className="mt-2">
-          AI actions are subject to daily fair-use quotas per account or guest session to keep the platform reliable for everyone.
-        </p>
-      </section>
-      <section>
-        <h2 className="font-display text-xl font-medium text-[var(--ink)]">3. Ownership of content</h2>
-        <p className="mt-2">
-          You retain 100% ownership of all text, resumes, and career records you create or upload.
-        </p>
-      </section>
-    </div>
-  </article>
-);
-
 export const ContactPage: React.FC = () => {
-  const [name, setName] = useState('');
+  const [params] = useSearchParams();
+  const request = params.get('request');
+  const subject = request === 'deletion' ? 'Data deletion request'
+    : request === 'refund' ? 'Refund review request' : 'Website contact inquiry';
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -266,22 +211,20 @@ export const ContactPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanName = name.trim();
     const cleanEmail = email.trim();
     const cleanMessage = message.trim();
-    if (!cleanName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanMessage.length < 10) {
-      setError('Please enter your name, a valid email address, and a short message (at least 10 characters).');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanMessage.length < 10) {
+      setError('Please enter a valid email address, and a short message (at least 10 characters).');
       return;
     }
     setError('');
     setSubmitting(true);
     try {
       const res = await submitUserFeedback({
-        category: 'general',
-        subject: 'Website contact inquiry',
+        category: request === 'refund' ? 'billing' : 'general',
+        subject,
         message: cleanMessage,
         contactEmail: cleanEmail,
-        contactName: cleanName,
       });
       if (!res.ok) {
         setError(res.message || 'Could not send your message right now. Please try again shortly.');
@@ -300,18 +243,22 @@ export const ContactPage: React.FC = () => {
       <p className="text-[13px] font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
         Contact
       </p>
-      <h1 className="mt-2 font-display text-4xl font-normal text-[var(--ink)]">Get in touch</h1>
+      <h1 className="mt-2 font-display text-4xl font-normal text-[var(--ink)]">{subject}</h1>
       <p className="mt-3 text-base text-[var(--muted)]">
-        Questions about templates, privacy requests, or campus access? Send us a note.
+        Use your account email. Do not include passwords, payment details or identity documents.
       </p>
 
+      {request === 'deletion' && <Link to="/app/settings" className="mt-3 inline-block underline">Delete your account or clear guest data in Settings</Link>}
+      {import.meta.env.VITE_SUPPORT_EMAIL && (
+        <p className="mt-3">Email <a className="underline" href={`mailto:${import.meta.env.VITE_SUPPORT_EMAIL}`}>{import.meta.env.VITE_SUPPORT_EMAIL}</a></p>
+      )}
       <Card className="mt-8 p-6 sm:p-8">
         {sentTicketId ? (
           <div className="py-6 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[var(--accent)]" />
             <h2 className="mt-4 font-display text-2xl font-medium text-[var(--ink)]">Message recorded</h2>
             <p className="mt-2 text-sm text-[var(--muted)]">
-              Thanks, {name}. We’ll respond to {email} as soon as possible.
+              Keep this reference for follow-up. Requests may require verification.
             </p>
             {sentTicketId !== 'recorded' && (
               <p className="mt-1.5 font-mono text-xs text-[var(--muted)]">
@@ -332,17 +279,11 @@ export const ContactPage: React.FC = () => {
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-[var(--ink)]" htmlFor="c-name">
-                Full name
-              </label>
-              <Input id="c-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
-            </div>
-            <div>
               <label className="mb-1.5 block text-sm font-medium text-[var(--ink)]" htmlFor="c-email">
                 Email
               </label>
               <Input
-                id="c-email"
+                id="c-email" required maxLength={254} autoComplete="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -354,14 +295,14 @@ export const ContactPage: React.FC = () => {
                 Message
               </label>
               <Textarea
-                id="c-msg"
+                id="c-msg" required minLength={10} maxLength={2000}
                 rows={4}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="How can we help?"
               />
             </div>
-            {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+            {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
             <Button type="submit" disabled={submitting}>
               <Mail className="h-4 w-4" />
               {submitting ? 'Sending...' : 'Send message'}

@@ -134,6 +134,7 @@ export async function writeEncryptedLocalJson(storageKey: string, value: unknown
       ct: bytesToBase64(new Uint8Array(cipherBuffer)),
     };
     localStorage.setItem(storageKey, JSON.stringify(envelope));
+    memoryFallbackStore.delete(storageKey);
   } catch {
     memoryFallbackStore.set(storageKey, serialized);
   }
@@ -141,11 +142,10 @@ export async function writeEncryptedLocalJson(storageKey: string, value: unknown
 
 export async function readEncryptedLocalJson<T>(storageKey: string): Promise<T | null> {
   try {
+    const mem = memoryFallbackStore.get(storageKey);
+    if (mem !== undefined) return JSON.parse(mem) as T;
     const raw = localStorage.getItem(storageKey);
-    if (!raw) {
-      const mem = memoryFallbackStore.get(storageKey);
-      return mem ? (JSON.parse(mem) as T) : null;
-    }
+    if (raw === null) return null;
 
     const parsed = JSON.parse(raw) as Partial<EncryptedEnvelope> & Record<string, unknown>;
 
@@ -158,7 +158,7 @@ export async function readEncryptedLocalJson<T>(storageKey: string): Promise<T |
       typeof parsed.ct === 'string'
     ) {
       const key = await readStoredKey();
-      if (!key || !isWebCryptoAvailable()) return null;
+      if (!key || !isWebCryptoAvailable()) throw new Error('Vault key unavailable');
       const iv = base64ToBytes(parsed.iv);
       const ct = base64ToBytes(parsed.ct);
       const plainBuffer = await window.crypto.subtle.decrypt(
@@ -170,12 +170,15 @@ export async function readEncryptedLocalJson<T>(storageKey: string): Promise<T |
       return JSON.parse(plainText) as T;
     }
 
+    if (!parsed || typeof parsed !== 'object' || 'v' in parsed || !Array.isArray(parsed.resumes)) {
+      throw new Error('Unrecognized guest workspace');
+    }
     // Legacy v1 plaintext payload: migrate immediately to AES-256-GCM encrypted envelope
     const legacy = parsed as unknown as T;
     await writeEncryptedLocalJson(storageKey, legacy);
     return legacy;
   } catch {
-    return null;
+    throw new Error('Cannot open saved guest data. Restore browser storage access and retry.');
   }
 }
 

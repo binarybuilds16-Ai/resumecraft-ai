@@ -6,6 +6,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { recordPages } from '../src/services/recordPages.ts';
 import crypto from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import {
@@ -38,8 +39,9 @@ import {
 process.env.RESUMCRAFT_NO_LISTEN = '1';
 process.env.AI_SIMULATE_LOAD_TEST = '1';
 process.env.NODE_ENV = 'test';
-process.env.SUPABASE_JWT_SECRET = process.env.SUPABASE_JWT_SECRET || 'test_jwt_secret_for_verification_suite_only_32b';
-process.env.RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || 'test_rzp_wh_secret_987654';
+process.env.ADMIN_EMAILS = 'admin@example.test';
+process.env.SUPABASE_JWT_SECRET = crypto.randomBytes(32).toString('hex');
+process.env.RAZORPAY_WEBHOOK_SECRET = crypto.randomBytes(32).toString('hex');
 
 const { createApiApp } = await import('../server.ts');
 const { handleAiAction, verifyGroundedNumbers } = await import('../server/aiGateway.ts');
@@ -97,6 +99,53 @@ async function runSuite() {
   }
 
   // -------------------------------------------------------------------------
+  await testCase('Workspace pagination across export and deletion boundaries', async () => {
+    for (const count of [0, 1, 10, 49, 50, 51, 100, 101, 503]) {
+      const expected = Array.from({ length: count }, (_, index) => index);
+      for (const deleting of [false, true]) {
+        const pending = new Set(expected);
+        const visited: number[] = [];
+        const pages = recordPages<number>(async (cursor, size) =>
+          [...pending].filter(id => cursor === undefined || id > cursor).slice(0, size));
+        for await (const page of pages) {
+          assert.ok(page.length <= 50);
+          visited.push(...page);
+          if (deleting) page.forEach(id => pending.delete(id));
+        }
+        assert.deepEqual(visited, expected);
+        assert.equal(pending.size, deleting ? 0 : count);
+      }
+    }
+    return 'All records processed once across simulated 0–503 row workspaces';
+  });
+
+  await testCase('Privacy defaults and request storage', async () => {
+    const { getAdminEmailAllowlist } = await import('../server/security.ts');
+    const previous = process.env.ADMIN_EMAILS;
+    try {
+      delete process.env.ADMIN_EMAILS;
+      assert.deepEqual(getAdminEmailAllowlist(), []);
+    } finally {
+      process.env.ADMIN_EMAILS = previous;
+    }
+    const server = createApiApp().listen(0, '127.0.0.1');
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    try {
+      const base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+      const health = await fetch(base + '/api/v1/health');
+      assert.equal(health.headers.get('x-frame-options'), 'DENY');
+      assert.match(health.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+      const response = await fetch(base + '/api/v1/feedback', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: 'general', subject: 'Data deletion request',
+          contactEmail: 'request@example.test', message: 'Please review my request.' }),
+      });
+      assert.equal(response.status, 201);
+      assert.equal((await response.json()).ticketId, platformStore.feedbackTickets[0].id);
+      return 'Empty admin allowlist, security headers and support reference verified';
+    } finally { server.close(); }
+  });
+
   // 1. Health Engine, Duplicate Content & Completion Meter Verification
   // -------------------------------------------------------------------------
   await testCase('Health Engine: 10 Checks, Duplicate Detection & Completion Score', () => {
@@ -267,7 +316,7 @@ async function runSuite() {
           email: 'regular@example.com',
           aud: 'authenticated',
           exp: Math.floor(Date.now() / 1000) + 600,
-          user_metadata: { email_verified: true },
+          email_verified: true,
         },
         jwtSecret
       );
@@ -280,10 +329,10 @@ async function runSuite() {
       const adminJwt = signTestSupabaseJwt(
         {
           sub: 'admin_binary_01',
-          email: 'binarybuilds16@gmail.com',
+          email: 'admin@example.test',
           aud: 'authenticated',
           exp: Math.floor(Date.now() / 1000) + 600,
-          user_metadata: { email_verified: true },
+          email_verified: true,
         },
         jwtSecret
       );
@@ -303,7 +352,7 @@ async function runSuite() {
       assert.equal(rBadTotp.status, 401, 'Invalid TOTP code must fail with 401');
 
       // PoC 3e: Verified Admin MFA session rejects malicious AdSense ID script injection
-      const mfaSession = issueAdminMfaSessionToken('admin_binary_01', 'binarybuilds16@gmail.com');
+      const mfaSession = issueAdminMfaSessionToken('admin_binary_01', 'admin@example.test');
       const rBadAdSense = await fetch(`${baseUrl}/api/v1/admin/feature-flags`, {
         method: 'PATCH',
         headers: {

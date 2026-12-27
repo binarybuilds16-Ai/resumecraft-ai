@@ -42,35 +42,13 @@ export enum OperationType {
   WRITE = 'write',
 }
 
-export interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    hasUser: boolean;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-  };
-}
-
 export function handleFirestoreError(
-  error: unknown,
+  _error: unknown,
   operationType: OperationType,
-  path: string | null
+  _path: string | null
 ): never {
-  const message = error instanceof Error ? error.message : String(error);
-  const errInfo: FirestoreErrorInfo = {
-    error: message,
-    authInfo: {
-      hasUser: Boolean(auth.currentUser),
-      emailVerified: auth.currentUser?.emailVerified ?? null,
-      isAnonymous: auth.currentUser?.isAnonymous ?? null,
-    },
-    operationType,
-    path,
-  };
-  console.error('Firestore Error:', errInfo.operationType, errInfo.path, errInfo.error);
-  throw new Error(message || 'Unable to complete database operation.');
+  if (import.meta.env.DEV) console.error('Firestore operation failed:', operationType);
+  throw new Error('Unable to complete database operation. Please check your connection and sign-in.');
 }
 
 let connectionTested = false;

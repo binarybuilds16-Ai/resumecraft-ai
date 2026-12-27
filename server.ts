@@ -20,6 +20,7 @@ import {
   getTrustedClientIp,
   hashIdentifier,
   isOriginAllowed,
+  isAdminUser,
   structuredLog,
   verifyBearerAuth,
   verifyTurnstileToken,
@@ -36,8 +37,7 @@ const __dirname = path.dirname(__filename);
 const telemetryEventSchema = z.object({
   event: z.enum(['resume_created', 'resume_exported', 'client_error']),
   format: z.enum(['pdf', 'docx', 'txt', 'html', 'json']).optional(),
-  code: z.string().max(64).optional(),
-  message: z.string().max(240).optional(),
+
 });
 
 const feedbackCreateSchema = z.object({
@@ -45,7 +45,7 @@ const feedbackCreateSchema = z.object({
   subject: z.string().trim().min(3).max(140),
   message: z.string().trim().min(5).max(2000),
   contactEmail: z.string().trim().email().max(254).optional(),
-  contactName: z.string().trim().min(1).max(100).optional(),
+  contactName: z.string().trim().min(1).max(100).regex(/^[^\x00-\x1f\x7f]+$/).optional(),
 });
 
 const asyncHandler =
@@ -100,6 +100,15 @@ export function createApiApp() {
     next();
   });
 
+  // Bound writes before parsing request bodies. Webhooks have separate controls.
+  app.use('/api', (req, res, next) => {
+    if (['GET', 'HEAD'].includes(req.method) || req.path === '/v1/billing/razorpay/webhook') return next();
+    const limit = checkRateLimit('api-write', hashIdentifier(getTrustedClientIp(req)), 300, 60_000);
+    if (limit.allowed) return next();
+    res.setHeader('Retry-After', String(limit.retryAfterSec));
+    res.status(429).json({ ok: false, code: 'RATE_LIMITED' });
+  });
+
   // Raw body capture for Razorpay webhook HMAC verification
   app.post(
     '/api/v1/billing/razorpay/webhook',
@@ -145,6 +154,15 @@ export function createApiApp() {
   };
   app.get('/api/health', healthHandler);
   app.get('/api/v1/health', healthHandler);
+
+  app.get('/api/v1/me/access', asyncHandler(async (req, res) => {
+    const user = await verifyBearerAuth(req.header('authorization'));
+    if (!user?.emailVerified) {
+      res.status(401).json({ ok: false });
+      return;
+    }
+    res.json({ admin: isAdminUser(user) });
+  }));
 
   app.get('/api/v1/meta/config', (req, res) => {
     const cdnCountry =
@@ -378,7 +396,7 @@ export function createApiApp() {
         (platformStore.telemetry.resumeExports[ev.format] || 0) + 1;
       platformStore.schedulePersistRuntimeState();
     } else if (ev.event === 'client_error') {
-      platformStore.recordError('client', ev.code || 'CLIENT_ERR', ev.message || 'Client runtime error');
+      platformStore.recordError('client', 'CLIENT_ERR', 'Client runtime error');
     }
     res.json({ ok: true });
   });
@@ -406,13 +424,17 @@ export function createApiApp() {
       const subjectLine = parsed.data.contactName
         ? `${parsed.data.subject} (${parsed.data.contactName})`
         : parsed.data.subject;
-      const ticket = platformStore.addFeedback({
+      const ticket = await platformStore.addFeedback({
         uid: user?.uid || `guest_${hashIdentifier(ip).slice(0, 8)}`,
         email: senderEmail,
         category: parsed.data.category,
         subject: subjectLine,
         message: parsed.data.message,
       });
+      if (!ticket) {
+        res.status(503).json({ ok: false, message: 'Request not saved. Please try again later. Account deletion is also available in Settings.' });
+        return;
+      }
       res.status(201).json({ ok: true, ticketId: ticket.id });
     })
   );
@@ -432,7 +454,7 @@ export function createApiApp() {
       res.status(413).json({ ok: false, code: 'PAYLOAD_TOO_LARGE', message: 'Request payload exceeds size limit.' });
       return;
     }
-    const msg = err instanceof Error ? err.message : 'Unexpected server error';
+    const msg = 'Unexpected server error';
     platformStore.recordError('server', 'UNHANDLED_ROUTE_ERROR', msg);
     if (!res.headersSent) {
       res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: 'Internal server error.' });

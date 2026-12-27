@@ -1,3 +1,4 @@
+import { deleteRecords } from './ownedRecords';
 import {
   collection,
   deleteDoc,
@@ -11,7 +12,6 @@ import {
   setDoc,
   updateDoc,
   where,
-  writeBatch,
 } from 'firebase/firestore';
 import {
   createDefaultResume,
@@ -294,17 +294,8 @@ export async function deleteResumeDoc(ctx: StorageContext, resumeId: string): Pr
 
   const path = `users/${ctx.uid}/resumes/${resumeId}`;
   try {
-    const versionsSnap = await getDocs(
-      query(
-        collection(db, 'users', ctx.uid, 'resumes', resumeId, 'versions'),
-        where('ownerId', '==', ctx.uid),
-        limit(50)
-      )
-    );
-    const batch = writeBatch(db);
-    versionsSnap.docs.forEach((v) => batch.delete(v.ref));
-    batch.delete(doc(db, 'users', ctx.uid, 'resumes', resumeId));
-    await batch.commit();
+    await deleteRecords(ctx.uid, { versionsOf: resumeId });
+    await deleteDoc(doc(db, 'users', ctx.uid, 'resumes', resumeId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

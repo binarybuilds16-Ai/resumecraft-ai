@@ -2,6 +2,21 @@
 
 All notable changes to **ResumeCraft AI** follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Preserved Firestore timestamp transforms during data cleanup and tested account deletion with the local Auth and Firestore emulators.
+- Added standalone support storage SQL, durable admin reads and updates, and local PostgreSQL tests. Added a production configuration check.
+- Updated the Vite React plugin to 6.4.0 with a scoped Babel 7 override. Published font license notices in the local build.
+
+- Paginated workspace exports and deletion, including version history. Check recent sign-in before removing account records and show partial-failure guidance.
+- Preserve unreadable guest storage, retain local-only records during migration and reset workspace state between sessions.
+- Added shared dialog focus management and regression coverage for pagination boundaries.
+
+- Removed default admin identities, tightened verified access, profile creation, origin handling, response headers and write limits.
+- Added consent controls, adult confirmation, policy pages, deletion and refund request links, and reliable ticket acknowledgement.
+- Reduced telemetry, updated signup, pricing, keyboard controls and contrast, and refreshed compatible npm dependencies.
+- Added a local secret pattern check and regression coverage. See [release tasks](docs/SECURITY_AND_PRIVACY.md).
+
 ## [2.0.3] — Vercel Full-Stack API Parity & GitHub Sync (2026-12-27)
 
 ### Added

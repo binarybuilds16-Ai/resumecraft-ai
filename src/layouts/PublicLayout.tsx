@@ -16,6 +16,18 @@ import { useUiStore } from '../stores/useUiStore';
 
 export const PublicLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    function closeMenu(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      setMobileMenuOpen(false);
+      menuToggle.current?.focus();
+    }
+    window.addEventListener('keydown', closeMenu);
+    return () => window.removeEventListener('keydown', closeMenu);
+  }, [mobileMenuOpen]);
+
   const [scrolled, setScrolled] = useState(false);
   const scrolledRef = useRef(false);
   const { user, isGuest, emailUnverified } = useAuthStore();
@@ -96,6 +108,7 @@ export const PublicLayout: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
+      <a href="#main-content" className="rc-skip">Skip to content</a>
       <header
         className={`glass-nav sticky top-0 z-40 border-b ${
           scrolled ? 'is-scrolled border-[var(--line)]' : 'border-[var(--line)]/70'
@@ -186,6 +199,7 @@ export const PublicLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
+              ref={menuToggle}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
               className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)] md:hidden"
@@ -249,7 +263,7 @@ export const PublicLayout: React.FC = () => {
         </AnimatePresence>
       </header>
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <PageTransition routeKey={location.pathname}>
           <Outlet />
         </PageTransition>
@@ -283,6 +297,9 @@ export const PublicLayout: React.FC = () => {
               <Link to="/terms" className="nav-link-hover transition-colors hover:text-[var(--ink)]">
                 Terms
               </Link>
+              <Link to="/refunds" className="hover:underline">Refunds</Link>
+              <Link to="/cookies" className="hover:underline">Cookie settings</Link>
+              <Link to="/contact?request=deletion" className="hover:underline">Request data deletion</Link>
               <Link to="/contact" className="nav-link-hover transition-colors hover:text-[var(--ink)]">
                 Contact
               </Link>

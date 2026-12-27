@@ -257,6 +257,8 @@ service cloud.firestore {
       allow create: if isVerifiedOwner(uid)
         && isValidId(uid)
         && isValidUserProfile(incoming(), uid)
+        && incoming().email == request.auth.token.email
+        && incoming().get('aiUsageCount', 0) == 0
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedOwner(uid)

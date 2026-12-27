@@ -48,6 +48,7 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let lastAutoCheckpointAt = 0;
 let editsSinceCheckpoint = 0;
 let activeLoadSeq = 0;
+let workspaceSeq = 0;
 
 function deepClone<T>(val: T): T {
   return JSON.parse(JSON.stringify(val)) as T;
@@ -77,11 +78,14 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
   future: [],
 
   loadResumes: async (ctx) => {
+    const workspace = workspaceSeq;
     set({ loadingList: true, listError: null });
     try {
       const list = await listResumes(ctx);
+      if (workspace !== workspaceSeq) return;
       set({ resumes: list, loadingList: false });
     } catch (err) {
+      if (workspace !== workspaceSeq) return;
       set({
         loadingList: false,
         listError: err instanceof Error ? err.message : 'Unable to load resumes.',
@@ -151,6 +155,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
   },
 
   flushSave: async (ctx) => {
+    const workspace = workspaceSeq;
     const active = get().activeResume;
     if (!active) return;
     try {
@@ -164,6 +169,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
         content: active.content,
         jobDescriptionId: active.jobDescriptionId,
       });
+      if (workspace !== workspaceSeq) return;
       const now = Date.now();
       set({ saveStatus: 'saved', lastSavedAt: now });
       recordLastOpenedResume(ctx, active.id);
@@ -176,6 +182,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
         void get().saveVersion(ctx, `Auto-saved draft · ${timeStr}`);
       }
     } catch {
+      if (workspace !== workspaceSeq) return;
       set({ saveStatus: 'error' });
       useUiStore.getState().addToast({
         title: 'Could not sync changes',
@@ -329,3 +336,15 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     );
   },
 }));
+
+// Clear previews and undo history when this tab changes workspace.
+useAuthStore.subscribe((next, prev) => {
+  if (next.user?.uid === prev.user?.uid && next.isGuest === prev.isGuest) return;
+  workspaceSeq++;
+  activeLoadSeq++;
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  editsSinceCheckpoint = 0;
+  lastAutoCheckpointAt = 0;
+  useResumeStore.setState(useResumeStore.getInitialState(), true);
+});

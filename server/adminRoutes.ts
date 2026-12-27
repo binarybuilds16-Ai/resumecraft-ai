@@ -1,3 +1,4 @@
+import { supportStore } from './supportStore.ts';
 import express from 'express';
 import { z } from 'zod';
 import { type AiProviderId, platformStore } from './platformStore.ts';
@@ -143,7 +144,9 @@ adminRouter.use((req: AdminRequest, res, next) => {
 });
 
 // Complete Admin Control Plane Snapshot (strictly real runtime metrics; zero mocked numbers)
-adminRouter.get('/overview', (_req: AdminRequest, res) => {
+adminRouter.get('/overview', async (_req: AdminRequest, res) => {
+  const storage = supportStore();
+  const tickets = storage ? await storage.list().catch(() => null) : platformStore.feedbackTickets.slice(0, 80);
   platformStore.rollDailyTelemetryIfNeeded();
 
   const providers = platformStore.config.providers.map((p) => {
@@ -202,8 +205,8 @@ adminRouter.get('/overview', (_req: AdminRequest, res) => {
           process.env.NODE_ENV === 'production'
             ? `Express + Static Dist (Node ${process.version})`
             : `Express + Vite (Local Node ${process.version})`,
-        databaseActive: process.env.SUPABASE_URL ? 'Supabase PostgreSQL' : 'Firebase Firestore (Configured)',
-        supabaseConfigured: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY),
+        databaseActive: storage ? 'Firestore + Supabase support' : 'Firebase Firestore',
+        supabaseConfigured: Boolean(storage),
         razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
         turnstileConfigured: Boolean(process.env.TURNSTILE_SECRET_KEY),
         databaseUsageNote: process.env.SUPABASE_URL
@@ -222,7 +225,8 @@ adminRouter.get('/overview', (_req: AdminRequest, res) => {
     payments,
     errorLogs: platformStore.errorLogs.slice(0, 60),
     auditLogs: platformStore.auditLogs.slice(0, 80),
-    feedbackTickets: platformStore.feedbackTickets.slice(0, 80),
+    feedbackTickets: tickets ?? [],
+    feedbackUnavailable: tickets === null || (!storage && process.env.VERCEL === '1'),
   });
 });
 
@@ -526,21 +530,30 @@ const feedbackPatchSchema = z.object({
   adminNote: z.string().max(500).default(''),
 });
 
-adminRouter.patch('/feedback', (req: AdminRequest, res) => {
+adminRouter.patch('/feedback', async (req: AdminRequest, res) => {
   const parsed = feedbackPatchSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ ok: false, code: 'INVALID_INPUT', message: 'Invalid feedback update.' });
     return;
   }
-  const ticket = platformStore.feedbackTickets.find((t) => t.id === parsed.data.id);
+  const storage = supportStore();
+  const ticket = storage
+    ? await storage.update(parsed.data.id, parsed.data.status, parsed.data.adminNote).catch(() => null)
+    : platformStore.feedbackTickets.find(t => t.id === parsed.data.id);
+  if (ticket === null) {
+    res.status(503).json({ ok: false, message: 'Could not save the ticket update.' });
+    return;
+  }
   if (!ticket) {
     res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Ticket not found.' });
     return;
   }
-  ticket.status = parsed.data.status;
-  ticket.adminNote = parsed.data.adminNote;
-  ticket.updatedAt = Date.now();
-  platformStore.schedulePersistRuntimeState(true);
+  if (!storage) {
+    ticket.status = parsed.data.status;
+    ticket.adminNote = parsed.data.adminNote;
+    ticket.updatedAt = Date.now();
+    platformStore.schedulePersistRuntimeState(true);
+  }
   platformStore.recordAudit(
     req.adminUser!.email,
     'UPDATE_FEEDBACK_TICKET',

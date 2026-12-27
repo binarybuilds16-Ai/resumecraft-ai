@@ -1,3 +1,4 @@
+import { deleteRecords, exportRecords, ownedPages } from './ownedRecords';
 import {
   collection,
   deleteDoc,
@@ -11,7 +12,7 @@ import {
   setDoc,
   updateDoc,
   where,
-  writeBatch,
+  getDocFromServer,
 } from 'firebase/firestore';
 import {
   Claim,
@@ -39,8 +40,6 @@ import {
   createResumeDoc,
   createResumeVersion,
   deleteResumeDoc,
-  listResumes,
-  updateUserProfile,
 } from './resumesService';
 
 export async function listClaims(ctx: StorageContext): Promise<Claim[]> {
@@ -600,56 +599,43 @@ export async function exportAllUserData(ctx: StorageContext): Promise<Record<str
   if (ctx.isGuest) {
     return (await getGuestWorkspace(ctx.uid)) as unknown as Record<string, unknown>;
   }
-  const [resumes, claims, applications, portfolios] = await Promise.all([
-    listResumes(ctx),
-    listClaims(ctx),
-    listApplications(ctx),
-    listUserPortfolios(ctx),
+  const { uid } = ctx;
+  const [profile, resumes, claims, applications, portfolios, sources, jobs] = await Promise.all([
+    getDocFromServer(doc(db, 'users', uid)),
+    exportRecords(uid, 'resumes'),
+    exportRecords(uid, 'claims'),
+    exportRecords(uid, 'applications'),
+    exportRecords(uid, 'portfolios'),
+    exportRecords(uid, 'sources'),
+    exportRecords(uid, 'jobs'),
   ]);
-  const profileSnap = await getDoc(doc(db, 'users', ctx.uid));
+  const versions: Record<string, unknown[]> = Object.create(null);
+  for (const resume of resumes) {
+    versions[resume.id] = await exportRecords(uid, { versionsOf: resume.id });
+  }
   return {
     exportedAt: new Date().toISOString(),
-    profile: profileSnap.exists() ? profileSnap.data() : null,
-    resumes,
-    claims,
-    applications,
-    portfolios,
+    profile: profile.data() ?? null,
+    resumes, versions, claims, applications, portfolios, sources, jobs,
   };
 }
 
 export async function deleteAllUserData(ctx: StorageContext): Promise<void> {
-  if (ctx.isGuest) {
-    await clearGuestWorkspace();
-    return;
+  if (ctx.isGuest) return clearGuestWorkspace();
+  // Remove shared copies first. Keep the account and profile for retries
+  // until all child collections have been processed successfully.
+  await deleteRecords(ctx.uid, 'portfolios');
+  for await (const page of ownedPages(ctx.uid, 'resumes')) {
+    for (const resume of page) await deleteResumeDoc(ctx, resume.id);
   }
-  const resumes = await listResumes(ctx);
-  for (const r of resumes) {
-    await deleteResumeDoc(ctx, r.id);
+  for (const name of ['claims', 'sources', 'jobs', 'applications'] as const) {
+    await deleteRecords(ctx.uid, name);
   }
-  const [claimsSnap, sourcesSnap, jobsSnap, appsSnap, portfoliosSnap] = await Promise.all([
-    getDocs(query(collection(db, 'users', ctx.uid, 'claims'), where('ownerId', '==', ctx.uid), limit(100))),
-    getDocs(query(collection(db, 'users', ctx.uid, 'sources'), where('ownerId', '==', ctx.uid), limit(100))),
-    getDocs(query(collection(db, 'users', ctx.uid, 'jobs'), where('ownerId', '==', ctx.uid), limit(100))),
-    getDocs(query(collection(db, 'users', ctx.uid, 'applications'), where('ownerId', '==', ctx.uid), limit(100))),
-    getDocs(query(collection(db, 'portfolios'), where('ownerId', '==', ctx.uid), limit(10))),
-  ]);
-  const batch = writeBatch(db);
-  claimsSnap.docs.forEach((d) => batch.delete(d.ref));
-  sourcesSnap.docs.forEach((d) => batch.delete(d.ref));
-  jobsSnap.docs.forEach((d) => batch.delete(d.ref));
-  appsSnap.docs.forEach((d) => batch.delete(d.ref));
-  portfoliosSnap.docs.forEach((d) => batch.delete(d.ref));
-  batch.delete(doc(db, 'users', ctx.uid));
-  await batch.commit();
+  await deleteDoc(doc(db, 'users', ctx.uid));
 }
 
 export async function migrateGuestWorkspaceToCloud(uid: string): Promise<number> {
-  let ws: GuestWorkspace | null = null;
-  try {
-    ws = await readEncryptedLocalJson<GuestWorkspace>(GUEST_STORAGE_KEY);
-  } catch {
-    return 0;
-  }
+  const ws = await readEncryptedLocalJson<GuestWorkspace>(GUEST_STORAGE_KEY);
   if (!ws) return 0;
 
   const hasResumes = Array.isArray(ws.resumes) && ws.resumes.length > 0;
@@ -663,48 +649,46 @@ export async function migrateGuestWorkspaceToCloud(uid: string): Promise<number>
   const cloudCtx: StorageContext = { uid, isGuest: false };
   let migratedResumes = 0;
 
-  try {
-    if (ws.profile?.aiConsent) {
-      await updateUserProfile(cloudCtx, { aiConsent: true });
+  for (const resume of ws.resumes || []) {
+    const migratedId = resume.id || createId('res');
+    await createResumeDoc(cloudCtx, {
+      ...resume,
+      id: migratedId,
+      ownerId: uid,
+    });
+    migratedResumes += 1;
+
+    const resumeVersions = ws.versions?.[resume.id] || [];
+    for (const ver of resumeVersions) {
+      await createResumeVersion(
+        cloudCtx,
+        { ...ver.snapshot, id: migratedId, ownerId: uid },
+        ver.label || 'Migrated guest snapshot'
+      );
     }
-
-    for (const resume of ws.resumes || []) {
-      const migratedId = resume.id || createId('res');
-      await createResumeDoc(cloudCtx, {
-        ...resume,
-        id: migratedId,
-        ownerId: uid,
-      });
-      migratedResumes += 1;
-
-      const resumeVersions = ws.versions?.[resume.id] || [];
-      for (const ver of resumeVersions.slice(0, 5)) {
-        await createResumeVersion(
-          cloudCtx,
-          { ...ver.snapshot, id: migratedId, ownerId: uid },
-          ver.label || 'Migrated guest snapshot'
-        );
-      }
-    }
-
-    for (const claim of (ws.claims || []).slice(0, 50)) {
-      await createClaimDoc(cloudCtx, {
-        ...claim,
-        id: claim.id || createId('clm'),
-        ownerId: uid,
-      });
-    }
-
-    for (const app of (ws.applications || []).slice(0, 30)) {
-      await createApplicationDoc(cloudCtx, {
-        ...app,
-        id: app.id || createId('app'),
-      });
-    }
-
-    await clearGuestWorkspace();
-    return migratedResumes;
-  } catch {
-    return migratedResumes;
   }
+
+  for (const claim of ws.claims || []) {
+    await createClaimDoc(cloudCtx, {
+      ...claim,
+      id: claim.id || createId('clm'),
+      ownerId: uid,
+    });
+  }
+
+  for (const app of ws.applications || []) {
+    await createApplicationDoc(cloudCtx, {
+      ...app,
+      id: app.id || createId('app'),
+    });
+  }
+
+  // Local-only sources, matches and portfolios must not be published or
+  // destroyed as a side effect of signing in. Keep guest consent separate.
+  if (ws.sources?.length || ws.jobs?.length || ws.portfolios?.length) {
+    await saveGuestWorkspace({ ...ws, resumes: [], versions: {}, claims: [], applications: [] });
+  } else {
+    await clearGuestWorkspace();
+  }
+  return migratedResumes;
 }

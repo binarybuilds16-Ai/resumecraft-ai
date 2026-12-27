@@ -22,6 +22,7 @@ export const SettingsPage: React.FC = () => {
   const [goal, setGoal] = useState<CareerGoal>(profile?.goal || 'fresher');
   const [saving, setSaving] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [fbCategory, setFbCategory] = useState<'bug' | 'feature' | 'billing' | 'general'>('general');
   const [fbSubject, setFbSubject] = useState('');
@@ -57,7 +58,8 @@ export const SettingsPage: React.FC = () => {
 
   const handleExportJson = async () => {
     const ctx = getStorageContext();
-    if (!ctx) return;
+    if (!ctx || exporting) return;
+    setExporting(true);
     try {
       const payload = await exportAllUserData(ctx);
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -72,6 +74,8 @@ export const SettingsPage: React.FC = () => {
       addToast({ title: 'Account archive downloaded (JSON)', variant: 'success' });
     } catch {
       addToast({ title: 'Data export failed', variant: 'error' });
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -80,12 +84,16 @@ export const SettingsPage: React.FC = () => {
     try {
       await deleteAccountAndData();
       setDeleteOpen(false);
-      addToast({ title: isGuest ? 'Local guest data cleared' : 'Account and all data deleted' });
+      addToast({ title: isGuest ? 'Local guest data cleared' : 'Account deletion completed' });
       navigate('/');
-    } catch {
+    } catch (error) {
+      setDeleteOpen(false);
+      const needsLogin = error instanceof Error && error.message === 'SIGN_IN_REQUIRED';
       addToast({
-        title: 'Re-authentication may be required',
-        description: 'For security, sign out and sign back in right before permanently deleting your account.',
+        title: needsLogin ? 'Sign in again before deleting' : 'Deletion did not finish',
+        description: needsLogin
+          ? 'No records were deleted. Sign out, sign back in and retry within four minutes.'
+          : 'Some records may already be removed. Check your connection, sign in again and retry or contact support.',
         variant: 'error',
       });
     } finally {
@@ -294,13 +302,13 @@ export const SettingsPage: React.FC = () => {
       <Card className="p-6">
         <h2 className="font-display text-xl font-medium text-[var(--ink)]">Your Data & Privacy</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Signed-in cloud records are encrypted in transit (TLS) and at rest (AES-256). Local guest drafts are encrypted in your browser using Web Crypto AES-256-GCM. Download a portable JSON archive anytime or permanently erase everything.
+          Your workspace archive includes personal details and saved versions. Store the downloaded JSON file privately. For billing or support records, contact us separately.
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <Button variant="secondary" onClick={() => void handleExportJson()}>
+          <Button variant="secondary" disabled={exporting || deleting} onClick={() => void handleExportJson()}>
             <Download className="h-4 w-4" />
-            Export all data (JSON)
+            {exporting ? 'Preparing archive…' : 'Export workspace (JSON)'}
           </Button>
           <Button
             variant="ghost"
@@ -321,7 +329,11 @@ export const SettingsPage: React.FC = () => {
           <p className="mt-1 text-xs text-[var(--muted)]">
             Permanently deletes your {isGuest ? 'local guest workspace' : 'account, resumes, versions, saved career records, and job match history'}. This cannot be undone.
           </p>
-          <Button variant="danger" size="sm" className="mt-3" onClick={() => setDeleteOpen(true)}>
+          <div className="mt-3 flex flex-wrap gap-4 text-sm underline">
+            <a href="/cookies">Cookie settings</a>
+            <a href="/contact?request=deletion">Request data deletion</a>
+          </div>
+          <Button variant="danger" size="sm" className="mt-3" disabled={exporting || deleting} onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-4 w-4" />
             {isGuest ? 'Erase guest data' : 'Delete account & data'}
           </Button>
@@ -330,11 +342,11 @@ export const SettingsPage: React.FC = () => {
 
       <ConfirmDialog
         open={deleteOpen}
-        onClose={() => setDeleteOpen(false)}
+        onClose={() => { if (!deleting) setDeleteOpen(false); }}
         onConfirm={() => void handleDeleteAccount()}
         title={isGuest ? 'Erase local guest workspace?' : 'Permanently delete account?'}
         description="All resumes, snapshots, saved career records, and profile settings will be permanently deleted."
-        confirmLabel="Yes, delete everything"
+        confirmLabel={isGuest ? 'Erase guest data' : 'Delete account'}
         danger
         busy={deleting}
       />

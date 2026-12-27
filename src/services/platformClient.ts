@@ -1,3 +1,4 @@
+import { usageChoice } from './consent';
 import { auth } from './firebase';
 
 const ADMIN_SESSION_STORAGE_KEY = 'rc_admin_mfa_session';
@@ -96,6 +97,13 @@ async function buildAuthHeaders(includeAdminSession = false): Promise<Record<str
     }
   }
   return headers;
+}
+
+export async function fetchAdminAccess(): Promise<boolean> {
+  const headers = await buildAuthHeaders();
+  if (!headers.Authorization) return false;
+  const res = await fetch('/api/v1/me/access', { headers, cache: 'no-store' });
+  return res.ok && (await res.json()).admin === true;
 }
 
 export function saveAdminSessionToken(token: string): void {
@@ -218,12 +226,13 @@ export function trackPlatformTelemetry(payload: {
   message?: string;
 }): void {
   try {
+    if (usageChoice() !== 'allow') return;
     void fetch('/api/v1/telemetry/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ event: payload.event, format: payload.format }),
       keepalive: true,
-    });
+    }).catch(() => undefined);
   } catch {
     // Non-blocking telemetry
   }

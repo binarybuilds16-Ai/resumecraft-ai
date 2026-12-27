@@ -12,6 +12,7 @@ const loginSchema = z.object({
 });
 
 const signupSchema = loginSchema.extend({
+  password: z.string().min(12, 'Use at least 12 characters for a new password'),
   name: z.string().min(2, 'Enter your full name').max(120),
 });
 
@@ -76,6 +77,8 @@ export const AuthPage: React.FC<{ mode: 'login' | 'signup' | 'reset' }> = ({ mod
     try {
       await enterGuestMode();
       navigate(fromPath, { replace: true });
+    } catch {
+      setServerError('Could not open the guest workspace. Check browser storage access and retry.');
     } finally {
       setBusy(false);
     }
@@ -186,7 +189,7 @@ export const AuthPage: React.FC<{ mode: 'login' | 'signup' | 'reset' }> = ({ mod
             {mode === 'login'
               ? 'Sign in to access your synced resumes and version history.'
               : mode === 'signup'
-                ? 'Free forever for core resume building and ATS-safe exports.'
+                ? 'Build a resume for free with branded exports.'
                 : 'We’ll email you a secure link to choose a new password.'}
           </p>
         </div>

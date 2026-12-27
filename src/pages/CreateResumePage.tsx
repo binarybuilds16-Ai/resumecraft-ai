@@ -37,12 +37,12 @@ import {
 } from '../modules/create/documentExtractor';
 import { useVoiceInput } from '../modules/create/useVoiceInput';
 import { isProTemplate, TEMPLATE_DEFINITIONS } from '../modules/templates/templateConfig';
-import { useAuthStore } from '../stores/useAuthStore';
+import { COMPOSER_SESSION_KEY, useAuthStore } from '../stores/useAuthStore';
 import { useResumeStore } from '../stores/useResumeStore';
 import { useUiStore } from '../stores/useUiStore';
 import { createDefaultResume, createId, PageLimitOption, Resume, TemplateId } from '../types/resume';
 
-const COMPOSER_SESSION_KEY = 'resumecraft_create_draft_v1';
+
 
 export const CreateResumePage: React.FC = () => {
   const navigate = useNavigate();
@@ -150,7 +150,12 @@ export const CreateResumePage: React.FC = () => {
   const ensureWorkspaceContext = useCallback(async () => {
     let ctx = getStorageContext();
     if (!ctx) {
-      await enterGuestMode();
+      try {
+        await enterGuestMode();
+      } catch {
+        setBuildError('Could not open the guest workspace. Check browser storage access and retry.');
+        return null;
+      }
       ctx = useAuthStore.getState().getStorageContext();
     }
     return ctx;
@@ -493,7 +498,7 @@ export const CreateResumePage: React.FC = () => {
     setConsentOpen(false);
     const mode = pendingBuildModeRef.current || 'quick';
     pendingBuildModeRef.current = null;
-    await ensureWorkspaceContext();
+    if (!(await ensureWorkspaceContext())) return;
     await updateAccountProfile({ aiConsent: true });
     void executeResumeBuild(mode, true);
   };
