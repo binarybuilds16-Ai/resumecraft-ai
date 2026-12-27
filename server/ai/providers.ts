@@ -433,7 +433,10 @@ export async function executeWithFailover(
         } else if (reqData.action === 'matchJob') {
           const resObj = validated as z.infer<typeof matchJobResponseSchema>;
           const check = verifyGroundedNumbers(reqData.text, resObj.summarySuggestion);
-          if (!check.valid && attempt === 0) continue;
+          if (!check.valid) {
+            if (attempt === 0) continue;
+            guardrailWarning = `Fact-check notice: verify these numbers not found in your input (${check.unsupported.slice(0, 5).join(', ')}).`;
+          }
         } else if (reqData.action === 'tailorResumeBullets') {
           const resObj = validated as z.infer<typeof tailorResumeBulletsResponseSchema>;
           const combinedTailored = resObj.rewrites.map((r) => r.tailoredBullet).join('\n');
@@ -456,7 +459,10 @@ export async function executeWithFailover(
           const resObj = validated as z.infer<typeof careerDocResponseSchema>;
           const combinedSource = `${reqData.text}\n${reqData.context?.jobDescription || ''}`;
           const check = verifyGroundedNumbers(combinedSource, resObj.content);
-          if (!check.valid && attempt === 0) continue;
+          if (!check.valid) {
+            if (attempt === 0) continue;
+            guardrailWarning = `Fact-check notice: verify these numbers not found in your resume or JD (${check.unsupported.slice(0, 5).join(', ')}).`;
+          }
         } else if (reqData.action === 'negotiateOffer') {
           const resObj = validated as z.infer<typeof negotiateOfferResponseSchema>;
           const combinedSource = [
@@ -467,7 +473,10 @@ export async function executeWithFailover(
           ].join('\n');
           const combinedGenerated = `${resObj.counterOfferEmail}\n${resObj.recruiterCallScript}`;
           const check = verifyGroundedNumbers(combinedSource, combinedGenerated);
-          if (!check.valid && attempt === 0) continue;
+          if (!check.valid) {
+            if (attempt === 0) continue;
+            guardrailWarning = `Fact-check notice: verify these numbers not found in your offer details (${check.unsupported.slice(0, 5).join(', ')}).`;
+          }
         } else if (reqData.action === 'buildResumeDraft') {
           const resObj = validated as z.infer<typeof buildResumeDraftResponseSchema>;
           const combinedGenerated = [
@@ -477,7 +486,10 @@ export async function executeWithFailover(
             ...resObj.projects.flatMap((p) => p.bullets),
           ].join('\n');
           const check = verifyGroundedNumbers(reqData.text, combinedGenerated);
-          if (!check.valid && attempt === 0) continue;
+          if (!check.valid) {
+            if (attempt === 0) continue;
+            guardrailWarning = `Fact-check notice: verify these numbers not found in your input (${check.unsupported.slice(0, 5).join(', ')}).`;
+          }
         }
 
         finalResult = validated;

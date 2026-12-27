@@ -47,7 +47,22 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['**/react-pdf.browser-*.js', '**/pdf-*.js', '**/lib-*.js'],
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/(?:react-pdf\.browser|pdf|lib)-.*\.js$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'lazy-doc-engines-cache',
+                expiration: {
+                  maxEntries: 12,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

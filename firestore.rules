@@ -223,6 +223,15 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isSnapshotContactHidden(snapshot, field) {
+      return !('content' in snapshot)
+        || (snapshot.content is map
+          && (!('personal' in snapshot.content)
+            || (snapshot.content.personal is map
+              && (!(field in snapshot.content.personal)
+                || snapshot.content.personal[field] == ''))));
+    }
+
     function isValidPortfolio(data, slug, uid) {
       return data.keys().hasAll([
           'slug', 'ownerId', 'published', 'recruiterModeDefault',
@@ -246,6 +255,9 @@ service cloud.firestore {
         && isOptStr(data, 'bio', 1500)
         && isOptStr(data, 'sourceResumeId', 128)
         && data.resumeSnapshot is map
+        && (data.published == false
+          || ((data.showEmail == true || isSnapshotContactHidden(data.resumeSnapshot, 'email'))
+            && (data.showPhone == true || isSnapshotContactHidden(data.resumeSnapshot, 'phone'))))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }

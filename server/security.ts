@@ -157,8 +157,8 @@ export async function verifyFirebaseIdToken(rawToken: string): Promise<VerifiedU
  * is configured, enabling seamless dual-mode or cutover migration to Supabase Auth.
  */
 export function verifySupabaseJwt(rawToken: string): VerifiedUser | null {
-  const jwtSecret = process.env.SUPABASE_JWT_SECRET;
-  if (!jwtSecret || !rawToken || rawToken.length > 8192) return null;
+  const jwtSecret = process.env.SUPABASE_JWT_SECRET?.trim();
+  if (!jwtSecret || jwtSecret.length < 32 || !rawToken || rawToken.length > 8192) return null;
   const parts = rawToken.split('.');
   if (parts.length !== 3) return null;
 
@@ -184,6 +184,9 @@ export function verifySupabaseJwt(rawToken: string): VerifiedUser | null {
       sub?: unknown;
       email?: unknown;
       exp?: unknown;
+      iat?: unknown;
+      nbf?: unknown;
+      iss?: unknown;
       aud?: unknown;
       role?: unknown;
       email_confirmed_at?: unknown;
@@ -191,12 +194,18 @@ export function verifySupabaseJwt(rawToken: string): VerifiedUser | null {
     };
 
     const nowSec = Math.floor(Date.now() / 1000);
+    const configuredSupabaseUrl = process.env.SUPABASE_URL?.trim().replace(/\/+$/, '');
+    const expectedIss = configuredSupabaseUrl ? `${configuredSupabaseUrl}/auth/v1` : null;
+
     if (
       typeof payload.sub !== 'string' ||
       !payload.sub ||
       payload.sub.length > 128 ||
       typeof payload.exp !== 'number' ||
       payload.exp <= nowSec ||
+      (typeof payload.iat === 'number' && payload.iat > nowSec + 300) ||
+      (typeof payload.nbf === 'number' && payload.nbf > nowSec + 300) ||
+      (expectedIss && payload.iss !== expectedIss) ||
       payload.aud !== 'authenticated' ||
       (payload.role !== undefined && payload.role !== 'authenticated')
     ) {
@@ -309,14 +318,18 @@ function computeTotp(secretBase32: string, stepCounter: number): string {
 let runtimeEnrolledTotpSecret: string | null = null;
 let pendingEnrollmentSecret: string | null = null;
 let ephemeralSessionSeed: string | null = null;
+const lastUsedTotpStep = new Map<string, number>();
+const revokedAdminJtis = new Map<string, number>();
 
 function getSessionSigningKey(): Buffer {
-  const configuredSeed =
-    process.env.ADMIN_SESSION_SECRET?.trim() ||
-    process.env.RAZORPAY_KEY_SECRET?.trim() ||
-    process.env.GEMINI_API_KEY?.trim();
-  if (!configuredSeed && !ephemeralSessionSeed) {
-    ephemeralSessionSeed = crypto.randomBytes(32).toString('hex');
+  const configuredSeed = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (!configuredSeed) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('ADMIN_SESSION_SECRET_REQUIRED');
+    }
+    if (!ephemeralSessionSeed) {
+      ephemeralSessionSeed = crypto.randomBytes(32).toString('hex');
+    }
   }
   const envSeed = configuredSeed || ephemeralSessionSeed!;
   return crypto.createHash('sha256').update(`admin-session:${envSeed}`).digest();
@@ -356,7 +369,7 @@ export function getAdminMfaStatus(adminEmail: string): {
   };
 }
 
-export function verifyAdminTotpCode(code: string): boolean {
+export function verifyAdminTotpCode(code: string, adminUid = 'global'): boolean {
   const normalized = code.replace(/\s+/g, '');
   if (!/^\d{6}$/.test(normalized)) return false;
 
@@ -365,12 +378,18 @@ export function verifyAdminTotpCode(code: string): boolean {
   if (!activeSecret) return false;
 
   const step = Math.floor(Date.now() / 1000 / 30);
+  const lastStep = lastUsedTotpStep.get(adminUid) ?? -1;
   for (const drift of [-1, 0, 1]) {
-    const expected = computeTotp(activeSecret, step + drift);
+    const candidateStep = step + drift;
+    const expected = computeTotp(activeSecret, candidateStep);
     if (
       expected.length === normalized.length &&
       crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(normalized))
     ) {
+      if (candidateStep <= lastStep) {
+        return false;
+      }
+      lastUsedTotpStep.set(adminUid, candidateStep);
       if (!process.env.ADMIN_TOTP_SECRET && !runtimeEnrolledTotpSecret && pendingEnrollmentSecret) {
         runtimeEnrolledTotpSecret = pendingEnrollmentSecret;
       }
@@ -385,12 +404,34 @@ export function issueAdminMfaSessionToken(uid: string, email: string): {
   expiresAt: number;
 } {
   const expiresAt = Date.now() + 30 * 60 * 1000; // 30 minutes
-  const payload = Buffer.from(JSON.stringify({ uid, email, exp: expiresAt })).toString('base64url');
+  const jti = crypto.randomBytes(16).toString('hex');
+  const payload = Buffer.from(JSON.stringify({ uid, email, exp: expiresAt, jti })).toString('base64url');
   const sig = crypto
     .createHmac('sha256', getSessionSigningKey())
     .update(payload)
     .digest('base64url');
   return { token: `${payload}.${sig}`, expiresAt };
+}
+
+export function revokeAdminMfaSessionToken(token: string | undefined): void {
+  if (!token || !token.includes('.')) return;
+  const now = Date.now();
+  for (const [k, exp] of revokedAdminJtis.entries()) {
+    if (exp <= now) revokedAdminJtis.delete(k);
+  }
+  const [payload] = token.split('.');
+  if (!payload) return;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      jti?: string;
+      exp?: number;
+    };
+    if (typeof decoded.jti === 'string' && typeof decoded.exp === 'number' && decoded.exp > now) {
+      revokedAdminJtis.set(decoded.jti, decoded.exp);
+    }
+  } catch {
+    // ignore malformed token
+  }
 }
 
 export function verifyAdminMfaSessionToken(token: string | undefined, expectedUid: string): boolean {
@@ -411,7 +452,11 @@ export function verifyAdminMfaSessionToken(token: string | undefined, expectedUi
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
       uid?: string;
       exp?: number;
+      jti?: string;
     };
+    if (typeof decoded.jti === 'string' && revokedAdminJtis.has(decoded.jti)) {
+      return false;
+    }
     return decoded.uid === expectedUid && typeof decoded.exp === 'number' && decoded.exp > Date.now();
   } catch {
     return false;
@@ -475,6 +520,8 @@ export function sanitizePromptInput(raw: string): string {
 
 const PRIVATE_IP_PATTERNS = [
   /^localhost$/i,
+  /^metadata\.google\.internal$/i,
+  /^metadata\.goog$/i,
   /^127\./,
   /^10\./,
   /^192\.168\./,
@@ -482,9 +529,12 @@ const PRIVATE_IP_PATTERNS = [
   /^169\.254\./,
   /^0\./,
   /^::1$/,
+  /^::ffff:/i,
   /^fc[0-9a-f]{2}:/i,
   /^fd[0-9a-f]{2}:/i,
   /^fe80:/i,
+  /^0x[0-9a-f]+$/i,
+  /^\d+$/,
 ];
 
 /**
@@ -496,7 +546,7 @@ export function isSafeExternalUrl(rawUrl: string, allowedHosts?: string[]): bool
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
-    const host = parsed.hostname.toLowerCase();
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
     if (PRIVATE_IP_PATTERNS.some((re) => re.test(host))) return false;
     if (allowedHosts && allowedHosts.length > 0) {
       return allowedHosts.includes(host);

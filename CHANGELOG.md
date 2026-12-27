@@ -4,6 +4,11 @@ All notable changes to **ResumeCraft AI** follow [Semantic Versioning](https://s
 
 ## Unreleased
 
+- Completed full security, privacy, compliance, performance, and production-readiness audit in `docs/security/` (32 findings tracked; verdict: **CONDITIONALLY READY** pending cloud console & legal owner inputs).
+- Fixed High-severity findings: removed hardcoded admin email from Supabase signup trigger & required confirmed email in `is_admin()` (`001`, `002`, additive `004` with `amount_minor`), fixed Turnstile auth-header bypass (`server.ts`), scoped AI cache to `callerKey` with atomic pre-call quota reservation (`server/aiGateway.ts`), implemented idempotent entitlement & credit revocation on Razorpay `refund.processed` (`server/billingService.ts`), and hardened Cloudflare Worker JWT/CORS/feedback/`x-goog-api-key`/webhook parity (`workers/api/`).
+- Fixed Medium/Low findings: removed `ADMIN_SESSION_SECRET` and `RAZORPAY_WEBHOOK_SECRET` fallbacks, enforced Supabase JWT `iss`/`iat`/`nbf`/secret length checks, added TOTP replay protection & `POST /api/v1/admin/mfa/logout` revocation, enforced grounding warnings across all AI actions, hardened `isSafeExternalUrl`, enforced hidden contact fields on published portfolios in `firestore.rules` + privacy-by-default `showEmail=false`, returned 404 JSON for unknown prod `/api/*` GETs, removed `contactName` from feedback schema, removed hardcoded `ADMIN_EMAILS` from `wrangler.toml`, trimmed PWA precache (`vite.config.ts`), aligned `engines.node >=24.12.0`, and hardened GitHub Actions workflows.
+- Added security regression guards to `scripts/verify-production.ts` (`RC-002/003/005/008/019/023`).
+
 - Preserved Firestore timestamp transforms during data cleanup and tested account deletion with the local Auth and Firestore emulators.
 - Added standalone support storage SQL, durable admin reads and updates, and local PostgreSQL tests. Added a production configuration check.
 - Updated the Vite React plugin to 6.4.0 with a scoped Babel 7 override. Published font license notices in the local build.

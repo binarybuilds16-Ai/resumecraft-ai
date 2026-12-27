@@ -10,8 +10,13 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT EXISTS (
-    SELECT 1 FROM public.profiles
-    WHERE id = auth.uid() AND role = 'admin' AND status = 'active'
+    SELECT 1
+    FROM public.profiles p
+    INNER JOIN auth.users u ON u.id = p.id
+    WHERE p.id = auth.uid()
+      AND p.role = 'admin'
+      AND p.status = 'active'
+      AND u.email_confirmed_at IS NOT NULL
   );
 $$;
 

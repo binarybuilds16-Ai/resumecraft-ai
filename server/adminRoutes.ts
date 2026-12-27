@@ -9,6 +9,7 @@ import {
   hashIdentifier,
   isAdminUser,
   issueAdminMfaSessionToken,
+  revokeAdminMfaSessionToken,
   verifyAdminMfaSessionToken,
   verifyAdminTotpCode,
   verifyBearerAuth,
@@ -96,12 +97,12 @@ adminRouter.post('/mfa/verify', (req: AdminRequest, res) => {
     return;
   }
 
-  if (!verifyAdminTotpCode(code)) {
+  if (!verifyAdminTotpCode(code, user.uid)) {
     platformStore.recordAudit(
       user.email,
       'ADMIN_MFA_FAILED',
       '/api/v1/admin/mfa/verify',
-      'Invalid 6-digit TOTP code',
+      'Invalid or replayed 6-digit TOTP code',
       req.ipHash || ''
     );
     res.status(401).json({
@@ -126,6 +127,20 @@ adminRouter.post('/mfa/verify', (req: AdminRequest, res) => {
     adminSessionToken: session.token,
     expiresAt: session.expiresAt,
   });
+});
+
+// Revoke current admin MFA step-up session token immediately
+adminRouter.post('/mfa/logout', (req: AdminRequest, res) => {
+  const user = req.adminUser!;
+  revokeAdminMfaSessionToken(req.header('x-admin-session'));
+  platformStore.recordAudit(
+    user.email,
+    'ADMIN_MFA_LOGOUT',
+    '/api/v1/admin/mfa/logout',
+    'Admin step-up MFA session revoked',
+    req.ipHash || ''
+  );
+  res.json({ ok: true });
 });
 
 // Middleware 2: Require verified MFA step-up session for all remaining admin read/write routes

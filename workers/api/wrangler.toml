@@ -6,7 +6,7 @@ workers_dev = true
 [vars]
 APP_ENV = "production"
 API_VERSION = "v1"
-ADMIN_EMAILS = "binarybuilds16@gmail.com"
+# Set ADMIN_EMAILS via `wrangler secret put ADMIN_EMAILS`
 AI_DAILY_QUOTA_GUEST = "3"
 AI_DAILY_QUOTA_FREE = "20"
 AI_DAILY_QUOTA_PRO = "100"

@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main, staging]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -35,12 +38,18 @@ jobs:
       - name: Production frontend build
         run: npm run build
 
-      - name: Dependency security audit
-        run: npm audit --audit-level=high || true
+      - name: Automated production verification suite
+        run: npm run verify
 
-      - name: Secret pattern scan (fail on leaked keys)
+      - name: Dependency security audit (block high/critical)
+        run: npm audit --audit-level=high
+
+      - name: Secret pattern scan (git history + dist)
+        run: node scripts/check-secrets.mjs
+
+      - name: Strict secret regex scan (fail on leaked private keys)
         run: |
-          if grep -rnIE 'AIzaSy[0-9A-Za-z_-]{20,}|rzp_live_[0-9A-Za-z]+|-----BEGIN (RSA |EC )?PRIVATE KEY' src server workers api; then
+          if grep -rnIE 'AIzaSy[0-9A-Za-z_-]{20,}|rzp_live_[0-9A-Za-z]+|-----BEGIN (RSA |EC )?PRIVATE KEY|sb_secret_[0-9A-Za-z_-]{16,}' src server workers api; then
             echo "ERROR: Potential hardcoded secret detected!"
             exit 1
           fi

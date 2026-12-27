@@ -251,7 +251,7 @@ BEGIN
     NEW.id,
     LOWER(COALESCE(NEW.email, '')),
     COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(COALESCE(NEW.email, 'Member'), '@', 1)),
-    CASE WHEN LOWER(COALESCE(NEW.email, '')) = 'binarybuilds16@gmail.com' THEN 'admin' ELSE 'user' END
+    'user'
   )
   ON CONFLICT (id) DO NOTHING;
 

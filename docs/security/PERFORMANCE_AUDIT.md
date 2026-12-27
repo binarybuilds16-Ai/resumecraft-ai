@@ -1,13 +1,14 @@
 # ResumeCraft AI — Performance, Scalability & Cost Audit
 
-> **Measurement Baseline Date:** December 27, 2026 (`npm run build`, Vite `v8.4.6` / rolldown, `npm run verify` simulated load).
+> **Measurement Baseline Date:** December 27, 2026 (`npm run build`, Vite `v8.4.6` / rolldown, `npm run verify` simulated load).  
+> **Post-Remediation Update (`RC-018`):** Excluded lazy `react-pdf.browser-*.js`, `pdf-*.js`, and `lib-*.js` chunks from initial precache and moved them to `runtimeCaching`. Initial PWA precache dropped from **64 entries / 4,339.21 KiB** to **61 entries / 2,373.04 KiB (-1,966.17 KiB / -45.3%)**.
 
 ---
 
 ## 1. Measured Production Build & Bundle Sizes
 
-Total build time: **1.33s** (`2,682` modules transformed).  
-PWA precache: **64 entries / 4,339.21 KiB (~4.34 MiB)** — **over-cached on first visit (`RC-018`)**.
+Total build time: **1.33s** baseline / **1.37s** post-remediation (`2,682` modules transformed).  
+Baseline PWA precache: **64 entries / 4,339.21 KiB (~4.34 MiB)** → Post-remediation: **61 entries / 2,373.04 KiB (~2.32 MiB)**.
 
 ### Largest Emitted Chunks
 

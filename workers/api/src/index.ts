@@ -101,8 +101,27 @@ async function verifyEdgeBearerToken(
     }
 
     // 1. Supabase HS256 verification
-    if (header.alg === 'HS256' && env.SUPABASE_JWT_SECRET) {
-      if (payload.aud !== 'authenticated') return null;
+    if (header.alg === 'HS256' && env.SUPABASE_JWT_SECRET && env.SUPABASE_JWT_SECRET.length >= 32) {
+      const fullPayload = payload as typeof payload & {
+        role?: string;
+        iat?: number;
+        nbf?: number;
+        email_confirmed_at?: string;
+      };
+      const expectedIss = env.SUPABASE_URL ? `${env.SUPABASE_URL.replace(/\/+$/, '')}/auth/v1` : null;
+      const emailVerified =
+        fullPayload.email_verified === true ||
+        (typeof fullPayload.email_confirmed_at === 'string' && fullPayload.email_confirmed_at.length > 0);
+      if (
+        fullPayload.aud !== 'authenticated' ||
+        (fullPayload.role !== undefined && fullPayload.role !== 'authenticated') ||
+        (typeof fullPayload.iat === 'number' && fullPayload.iat > nowSec + 300) ||
+        (typeof fullPayload.nbf === 'number' && fullPayload.nbf > nowSec + 300) ||
+        (expectedIss && fullPayload.iss !== expectedIss) ||
+        !emailVerified
+      ) {
+        return null;
+      }
       const key = await crypto.subtle.importKey(
         'raw',
         new TextEncoder().encode(env.SUPABASE_JWT_SECRET),
@@ -181,7 +200,9 @@ function isOriginAllowed(origin: string | null, env: Env): boolean {
   if (!origin) return true;
   try {
     const u = new URL(origin);
-    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') {
+    const isProd = env.APP_ENV === 'production';
+    if (isProd && u.protocol !== 'https:') return false;
+    if (!isProd && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) {
       return true;
     }
     const allowed = (env.ALLOWED_ORIGINS || '')
@@ -321,11 +342,11 @@ async function supabaseRestFetch(
 async function syncFeedbackToSupabase(
   env: Env,
   row: { id: string; uid: string; email: string; category: string; subject: string; message: string }
-): Promise<void> {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return;
+): Promise<boolean> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return false;
   try {
     const base = env.SUPABASE_URL.replace(/\/+$/, '');
-    await fetchWithTimeout(
+    const res = await fetchWithTimeout(
       `${base}/rest/v1/feedback_tickets`,
       {
         method: 'POST',
@@ -336,7 +357,8 @@ async function syncFeedbackToSupabase(
           Prefer: 'return=minimal',
         },
         body: JSON.stringify({
-          user_id: null,
+          id: row.id,
+          user_id: isUuid(row.uid) ? row.uid : null,
           email: row.email,
           category: row.category,
           subject: row.subject,
@@ -347,8 +369,9 @@ async function syncFeedbackToSupabase(
       },
       5000
     );
+    return res.ok;
   } catch {
-    // Non-blocking fallback persistence
+    return false;
   }
 }
 
@@ -361,10 +384,13 @@ async function callMultiProviderAi(
   if (env.GEMINI_API_KEY) {
     try {
       const res = await fetchWithTimeout(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': env.GEMINI_API_KEY,
+          },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -1147,24 +1173,30 @@ export default {
             origin || undefined
           );
         }
-        const ticketId = `tkt_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+        const ticketId = crypto.randomUUID();
         const ip = request.headers.get('CF-Connecting-IP') || 'edge';
+        const verified = await verifyEdgeBearerToken(request.headers.get('Authorization'), env);
         const email =
-          body?.contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.contactEmail.trim())
+          verified?.email ||
+          (body?.contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.contactEmail.trim())
             ? body.contactEmail.trim()
-            : 'guest@local';
-        const subject = body?.contactName?.trim()
-          ? `${subjectRaw} (${body.contactName.trim().slice(0, 60)})`
-          : subjectRaw;
+            : 'guest@local');
 
-        await syncFeedbackToSupabase(env, {
+        const saved = await syncFeedbackToSupabase(env, {
           id: ticketId,
-          uid: `edge_${ip.slice(0, 16)}`,
+          uid: verified?.uid || `edge_${ip.slice(0, 16)}`,
           email,
           category,
-          subject,
+          subject: subjectRaw,
           message: messageRaw,
         });
+        if (!saved) {
+          return jsonResponse(
+            { ok: false, code: 'STORAGE_UNAVAILABLE', message: 'Request not saved. Please try again later.' },
+            503,
+            origin || undefined
+          );
+        }
 
         return jsonResponse({ ok: true, ticketId }, 201, origin || undefined);
       } catch {
@@ -1176,7 +1208,7 @@ export default {
     if (url.pathname === '/api/v1/billing/razorpay/webhook' && request.method === 'POST') {
       const rawBody = await request.text();
       const sig = request.headers.get('x-razorpay-signature') || '';
-      const secret = env.RAZORPAY_WEBHOOK_SECRET || env.RAZORPAY_KEY_SECRET || '';
+      const secret = env.RAZORPAY_WEBHOOK_SECRET || '';
       const valid = await verifyHmacSha256Hex(rawBody, sig, secret);
       if (!valid) {
         return jsonResponse({ ok: false, code: 'INVALID_WEBHOOK_SIGNATURE' }, 401);

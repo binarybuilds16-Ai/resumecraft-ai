@@ -45,7 +45,6 @@ const feedbackCreateSchema = z.object({
   subject: z.string().trim().min(3).max(140),
   message: z.string().trim().min(5).max(2000),
   contactEmail: z.string().trim().email().max(254).optional(),
-  contactName: z.string().trim().min(1).max(100).regex(/^[^\x00-\x1f\x7f]+$/).optional(),
 });
 
 const asyncHandler =
@@ -207,7 +206,9 @@ export function createApiApp() {
 
   const aiActionHandler = asyncHandler(async (req, res) => {
     const ip = getTrustedClientIp(req);
-    if (platformStore.config.featureFlags.turnstileRequired && !req.header('authorization')) {
+    const authHeader = req.header('authorization');
+    const verifiedUser = authHeader ? await verifyBearerAuth(authHeader) : null;
+    if (platformStore.config.featureFlags.turnstileRequired && !verifiedUser?.emailVerified) {
       const turnstile = await verifyTurnstileToken(req.header('x-turnstile-token'), ip);
       if (!turnstile.ok) {
         res.status(403).json({ ok: false, code: 'TURNSTILE_FAILED', message: turnstile.error });
@@ -216,8 +217,9 @@ export function createApiApp() {
     }
     const outcome = await handleAiAction({
       body: req.body,
-      authHeader: req.header('authorization'),
+      authHeader,
       ip,
+      verifiedUser,
     });
     res.status(outcome.status).json(outcome.payload);
   });
@@ -421,14 +423,11 @@ export function createApiApp() {
       }
       const user = await verifyBearerAuth(req.header('authorization'));
       const senderEmail = user?.email || parsed.data.contactEmail || 'guest@local';
-      const subjectLine = parsed.data.contactName
-        ? `${parsed.data.subject} (${parsed.data.contactName})`
-        : parsed.data.subject;
       const ticket = await platformStore.addFeedback({
         uid: user?.uid || `guest_${hashIdentifier(ip).slice(0, 8)}`,
         email: senderEmail,
         category: parsed.data.category,
-        subject: subjectLine,
+        subject: parsed.data.subject,
         message: parsed.data.message,
       });
       if (!ticket) {
@@ -534,6 +533,9 @@ export class ErrorOverlay extends HTMLElement {}
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
+    app.all('/api/*', (_req, res) => {
+      res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'API endpoint not found.' });
+    });
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });

@@ -48,7 +48,7 @@ export const PortfolioStudioPage: React.FC = () => {
   const [accent, setAccent] = useState('#0F6B4F');
   const [published, setPublished] = useState(true);
   const [recruiterModeDefault, setRecruiterModeDefault] = useState(false);
-  const [showEmail, setShowEmail] = useState(true);
+  const [showEmail, setShowEmail] = useState(false);
   const [showPhone, setShowPhone] = useState(false);
 
   const [previewRecruiterMode, setPreviewRecruiterMode] = useState(false);

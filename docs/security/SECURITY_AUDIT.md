@@ -1,5 +1,6 @@
 # ResumeCraft AI — Comprehensive Security, Privacy & Production Readiness Audit
 
+> **Status:** Remediated baseline completed — see **[REMEDIATION_STATUS.md](./REMEDIATION_STATUS.md)** for applied fixes, before/after metrics (`4,339.21 KiB → 2,373.04 KiB` PWA precache, `21/21` verification passing), remaining open items, and the final **CONDITIONALLY READY** verdict.  
 > **Audit Date:** December 27, 2026  
 > **Repository:** `binarybuilds16-Ai/resumecraft-ai` (commit `3e57d21`, branch `main`)  
 > **Audit Scope:** Full-stack web app, Express API (`server.ts`, `server/`), Vercel serverless wrapper (`api/index.ts`), Cloudflare Workers edge API (`workers/api/`), Firebase Auth & Firestore rules (`firestore.rules`), Supabase PostgreSQL migrations (`supabase/migrations/`), CI/CD workflows (`.github/workflows/`), dependencies, privacy/legal readiness, accessibility, performance, and Android API contract.  

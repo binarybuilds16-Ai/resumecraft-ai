@@ -15,7 +15,7 @@ function getRazorpayCredentials(): {
 } {
   const keyId = process.env.RAZORPAY_KEY_ID?.trim() || '';
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || '';
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || keySecret;
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || '';
   const isLive = keyId.startsWith('rzp_live_') && platformStore.config.featureFlags.livePaymentsEnabled;
   return {
     keyId,
@@ -268,6 +268,16 @@ export async function verifyAndFulfillRazorpayPayment(params: {
       },
     };
   }
+  if (params.orderId.startsWith('order_sandbox_')) {
+    return {
+      status: 400,
+      payload: {
+        ok: false,
+        code: 'SANDBOX_ORDER_REJECTED',
+        message: 'Sandbox orders cannot be verified with live or configured Razorpay credentials.',
+      },
+    };
+  }
 
   const valid = verifyRazorpaySignature(params.orderId, params.paymentId, params.signature);
   if (!valid) {
@@ -363,9 +373,47 @@ export async function handleRazorpayWebhook(params: {
 
     if (event.event === 'refund.processed' && paymentEntity?.order_id) {
       const record = platformStore.payments.get(paymentEntity.order_id);
-      if (record) {
+      if (record && record.status !== 'refunded') {
+        const wasVerified = record.status === 'verified';
         record.status = 'refunded';
         record.updatedAt = Date.now();
+        if (wasVerified) {
+          const pack = platformStore.config.pricingPacks.find((p) => p.id === record.packId);
+          if (pack && pack.creditsGranted > 0) {
+            const wallet = platformStore.getWallet(record.uid);
+            const clawback = Math.min(wallet.balance, pack.creditsGranted);
+            if (clawback > 0) {
+              await platformStore.adjustCreditsAtomic({
+                uid: record.uid,
+                delta: -clawback,
+                reason: `Refund reversal: ${pack.name}`,
+                idempotencyKey: `rzp_refund_${record.orderId}_${paymentEntity.id || 'wh'}`,
+                actor: 'razorpay_webhook',
+              });
+            }
+          }
+          if (pack?.type === 'subscription') {
+            const hasOtherActiveSub = Array.from(platformStore.payments.values()).some((p) => {
+              if (p.orderId === record.orderId || p.uid !== record.uid || p.status !== 'verified') {
+                return false;
+              }
+              const otherPack = platformStore.config.pricingPacks.find((pk) => pk.id === p.packId);
+              return otherPack?.type === 'subscription';
+            });
+            if (!hasOtherActiveSub) {
+              const user = platformStore.touchUser(record.uid, record.email);
+              user.plan = 'free';
+              user.adFree = false;
+            }
+          }
+          platformStore.recordAudit(
+            'razorpay_webhook',
+            'PAYMENT_REFUND_REVOKED',
+            record.orderId,
+            `Revoked entitlements for pack=${record.packId}`,
+            ''
+          );
+        }
       }
     }
 

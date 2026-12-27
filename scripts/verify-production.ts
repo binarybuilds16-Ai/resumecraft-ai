@@ -57,8 +57,11 @@ const {
   isOriginAllowed,
   isSafeExternalUrl,
   issueAdminMfaSessionToken,
+  revokeAdminMfaSessionToken,
   sanitizePromptInput,
+  verifyAdminMfaSessionToken,
   verifyAdminTotpCode,
+  verifySupabaseJwt,
   verifyFirebaseIdToken,
 } = await import('../server/security.ts');
 
@@ -418,7 +421,8 @@ async function runSuite() {
     const throttledCount = outcomes.filter((o) => o.status === 429 || o.status === 503).length;
     const otherErrors = outcomes.length - okCount - throttledCount;
     assert.equal(otherErrors, 0, `Stage ${concurrency} produced ${otherErrors} unexpected error status codes`);
-    assert.ok(okCount >= Math.floor(concurrency * 0.6), `Stage ${concurrency} served too few 200s (${okCount})`);
+    const expectedOk = Math.min(concurrency, 60);
+    assert.ok(okCount >= expectedOk, `Stage ${concurrency} served too few 200s (${okCount}, expected >= ${expectedOk})`);
 
     latencies.sort((a, b) => a - b);
     const avgMs = Math.round(latencies.reduce((s, n) => s + n, 0) / latencies.length);
@@ -1082,6 +1086,145 @@ async function runSuite() {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  await testCase('Security Audit Regression Guards (RC-002/003/005/008/019/023)', async () => {
+    // RC-019: Extended SSRF IP/metadata host checks
+    assert.equal(isSafeExternalUrl('http://[::ffff:127.0.0.1]/admin'), false, 'IPv6-mapped loopback must be blocked');
+    assert.equal(isSafeExternalUrl('http://metadata.google.internal/computeMetadata/v1/'), false, 'GCP metadata must be blocked');
+    assert.equal(isSafeExternalUrl('http://2130706433/'), false, 'Decimal loopback IP must be blocked');
+    assert.equal(isSafeExternalUrl('http://0x7f000001/'), false, 'Hex loopback IP must be blocked');
+
+    // RC-023: Admin MFA session token revocation
+    const adminSess = issueAdminMfaSessionToken('admin_reg_01', 'admin@example.test');
+    assert.equal(verifyAdminMfaSessionToken(adminSess.token, 'admin_reg_01'), true, 'Fresh admin session must verify');
+    revokeAdminMfaSessionToken(adminSess.token);
+    assert.equal(verifyAdminMfaSessionToken(adminSess.token, 'admin_reg_01'), false, 'Revoked admin session must fail');
+
+    // RC-008: verifySupabaseJwt rejects wrong issuer when SUPABASE_URL is set
+    const prevSupaUrl = process.env.SUPABASE_URL;
+    const prevSupaSecret = process.env.SUPABASE_JWT_SECRET;
+    try {
+      const secret = crypto.randomBytes(32).toString('hex');
+      process.env.SUPABASE_URL = 'https://example-project.supabase.co';
+      process.env.SUPABASE_JWT_SECRET = secret;
+      const makeJwt = (payload: Record<string, unknown>) => {
+        const h = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+        const p = Buffer.from(JSON.stringify(payload)).toString('base64url');
+        const s = crypto.createHmac('sha256', secret).update(`${h}.${p}`).digest('base64url');
+        return `${h}.${p}.${s}`;
+      };
+      const nowSec = Math.floor(Date.now() / 1000);
+      const badIss = makeJwt({
+        sub: 'u1',
+        aud: 'authenticated',
+        iss: 'https://other-project.supabase.co/auth/v1',
+        exp: nowSec + 300,
+        email_verified: true,
+      });
+      assert.equal(verifySupabaseJwt(badIss), null, 'Mismatched Supabase issuer must be rejected');
+      const goodJwt = makeJwt({
+        sub: 'u1',
+        aud: 'authenticated',
+        iss: 'https://example-project.supabase.co/auth/v1',
+        exp: nowSec + 300,
+        email_verified: true,
+      });
+      assert.equal(verifySupabaseJwt(goodJwt)?.uid, 'u1', 'Valid Supabase JWT must pass');
+    } finally {
+      if (prevSupaUrl === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = prevSupaUrl;
+      if (prevSupaSecret === undefined) delete process.env.SUPABASE_JWT_SECRET;
+      else process.env.SUPABASE_JWT_SECRET = prevSupaSecret;
+    }
+
+    // RC-003: Concurrent guest AI requests cannot exceed daily limit
+    const raceIp = '198.51.100.250';
+    const raceResults = await Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        handleAiAction({
+          body: { action: 'improveBullet', text: `Built feature ${i} with clean code.` },
+          ip: raceIp,
+          verifiedUser: null,
+        })
+      )
+    );
+    const okCount = raceResults.filter((r) => r.status === 200).length;
+    const limitedCount = raceResults.filter((r) => r.status === 429).length;
+    assert.equal(okCount, 3, `Expected exactly 3 concurrent guest requests to pass, got ${okCount}`);
+    assert.equal(limitedCount, 5, `Expected 5 concurrent guest requests to be quota-limited, got ${limitedCount}`);
+
+    // RC-002: Turnstile cannot be bypassed with dummy Authorization header
+    const prevTurnstileFlag = platformStore.config.featureFlags.turnstileRequired;
+    const prevTurnstileSecret = process.env.TURNSTILE_SECRET_KEY;
+    const app = createApiApp();
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => server.once('listening', () => resolve()));
+    const { port } = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${port}`;
+    try {
+      platformStore.config.featureFlags.turnstileRequired = true;
+      process.env.TURNSTILE_SECRET_KEY = 'test_turnstile_secret_reg';
+      const bypassRes = await fetch(`${baseUrl}/api/v1/ai`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer not-a-real-token',
+        },
+        body: JSON.stringify({ action: 'improveBullet', text: 'Test bullet text' }),
+      });
+      assert.equal(bypassRes.status, 403, 'Dummy Authorization header must NOT bypass Turnstile');
+    } finally {
+      platformStore.config.featureFlags.turnstileRequired = prevTurnstileFlag;
+      if (prevTurnstileSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY;
+      else process.env.TURNSTILE_SECRET_KEY = prevTurnstileSecret;
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+
+    // RC-005: refund.processed revokes Pro plan, adFree, and unspent credits idempotently
+    const refundUid = `usr_refund_${crypto.randomBytes(4).toString('hex')}`;
+    const refundOrderId = `order_ref_${crypto.randomBytes(4).toString('hex')}`;
+    const refundUser = platformStore.touchUser(refundUid, 'refund@example.test');
+    refundUser.plan = 'pro';
+    refundUser.adFree = true;
+    await platformStore.adjustCreditsAtomic({
+      uid: refundUid,
+      delta: 100,
+      reason: 'Purchase: Pro Monthly (test)',
+      idempotencyKey: `grant_${refundOrderId}`,
+      actor: 'test',
+    });
+    platformStore.payments.set(refundOrderId, {
+      id: `payrec_${refundOrderId}`,
+      orderId: refundOrderId,
+      provider: 'razorpay_test',
+      uid: refundUid,
+      email: 'refund@example.test',
+      packId: 'pro_monthly',
+      amountInr: 499,
+      amountMinor: 49900,
+      amountDisplay: 499,
+      currency: 'INR',
+      status: 'verified',
+      paymentId: 'pay_ref_01',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    const refundBody = JSON.stringify({
+      event: 'refund.processed',
+      payload: { payment: { entity: { id: 'pay_ref_01', order_id: refundOrderId, status: 'refunded' } } },
+    });
+    const refundSig = crypto
+      .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET!)
+      .update(refundBody)
+      .digest('hex');
+    const refundOutcome = await handleRazorpayWebhook({ rawBody: refundBody, signature: refundSig });
+    assert.equal(refundOutcome.status, 200, 'Valid refund webhook must return 200');
+    assert.equal(refundUser.plan, 'free', 'Refund must revoke Pro plan');
+    assert.equal(refundUser.adFree, false, 'Refund must revoke adFree');
+    assert.equal(platformStore.getWallet(refundUid).balance, 0, 'Refund must claw back unspent credits');
+
+    return 'SSRF IPv6/metadata, session revoke, Supabase iss, guest quota race (3/8), Turnstile bypass (403), and refund revocation passed';
   });
 
   let failed = 0;

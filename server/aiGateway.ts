@@ -74,6 +74,7 @@ export async function handleAiAction(params: {
   body: unknown;
   authHeader?: string;
   ip?: string;
+  verifiedUser?: import('./security.ts').VerifiedUser | null;
 }): Promise<{ status: number; payload: Record<string, unknown> }> {
   if (!platformStore.config.featureFlags.aiEnabled) {
     return {
@@ -99,7 +100,24 @@ export async function handleAiAction(params: {
   }
 
   const reqData = parsedReq.data;
-  const caller = await resolveCaller(params.authHeader, params.ip || 'guest');
+  const caller =
+    params.verifiedUser !== undefined
+      ? params.verifiedUser && params.verifiedUser.emailVerified
+        ? {
+            callerKey: `user:${params.verifiedUser.uid}`,
+            uid: params.verifiedUser.uid,
+            email: params.verifiedUser.email,
+            isAuthenticated: true,
+            userRec: platformStore.touchUser(params.verifiedUser.uid, params.verifiedUser.email),
+          }
+        : {
+            callerKey: `guest:${hashIdentifier(params.ip || 'guest')}`,
+            uid: null,
+            email: '',
+            isAuthenticated: false,
+            userRec: null,
+          }
+      : await resolveCaller(params.authHeader, params.ip || 'guest');
 
   if (caller.userRec?.status === 'suspended') {
     return {
@@ -138,10 +156,12 @@ export async function handleAiAction(params: {
     : getGuestUsage(caller.callerKey).count;
   const usedMonth = caller.isAuthenticated ? caller.userRec!.aiUsedMonth : usedToday;
 
+  // Scope cache key to callerKey to prevent cross-user response disclosure (RC-003)
   const cacheHash = crypto
     .createHash('sha256')
     .update(
       JSON.stringify({
+        caller: caller.callerKey,
         action: reqData.action,
         text: reqData.text.trim(),
         context: reqData.context || {},
@@ -181,6 +201,7 @@ export async function handleAiAction(params: {
   }
 
   let spentCredit = false;
+  let reservedQuota = false;
   const quotaExceeded = usedToday >= dailyLimit || (caller.isAuthenticated && usedMonth >= monthlyLimit);
   if (quotaExceeded) {
     if (caller.isAuthenticated && caller.uid && reqData.useCreditIfQuotaExceeded !== false) {
@@ -213,9 +234,38 @@ export async function handleAiAction(params: {
         },
       };
     }
+  } else {
+    // Reserve quota synchronously before awaiting upstream AI to prevent parallel bypass (RC-003)
+    if (caller.isAuthenticated && caller.userRec) {
+      caller.userRec.aiUsedToday += 1;
+      caller.userRec.aiUsedMonth += 1;
+    } else {
+      const gUsage = getGuestUsage(caller.callerKey);
+      gUsage.count += 1;
+      guestDailyUsage.set(caller.callerKey, gUsage);
+    }
+    reservedQuota = true;
   }
 
   if (inFlightAiCount >= quotas.maxConcurrentAi && !inFlightDedup.has(cacheHash)) {
+    if (reservedQuota) {
+      if (caller.isAuthenticated && caller.userRec) {
+        caller.userRec.aiUsedToday = Math.max(0, caller.userRec.aiUsedToday - 1);
+        caller.userRec.aiUsedMonth = Math.max(0, caller.userRec.aiUsedMonth - 1);
+      } else {
+        const gUsage = getGuestUsage(caller.callerKey);
+        gUsage.count = Math.max(0, gUsage.count - 1);
+        guestDailyUsage.set(caller.callerKey, gUsage);
+      }
+    } else if (spentCredit && caller.uid) {
+      await platformStore.adjustCreditsAtomic({
+        uid: caller.uid,
+        delta: 1,
+        reason: `Automatic refund: server busy (${reqData.action})`,
+        idempotencyKey: `refund_busy_${cacheHash.slice(0, 16)}_${Date.now()}`,
+        actor: 'system',
+      });
+    }
     return {
       status: 503,
       payload: {
@@ -245,17 +295,6 @@ export async function handleAiAction(params: {
       platformStore.telemetry.aiRequestsToday += 1;
     }
 
-    if (caller.isAuthenticated && caller.userRec) {
-      if (!spentCredit) {
-        caller.userRec.aiUsedToday += 1;
-        caller.userRec.aiUsedMonth += 1;
-      }
-    } else {
-      const gUsage = getGuestUsage(caller.callerKey);
-      gUsage.count += 1;
-      guestDailyUsage.set(caller.callerKey, gUsage);
-    }
-
     if (responseCache.size > 500) {
       const oldestKey = responseCache.keys().next().value;
       if (oldestKey) responseCache.delete(oldestKey);
@@ -283,6 +322,16 @@ export async function handleAiAction(params: {
       },
     };
   } catch (err) {
+    if (reservedQuota) {
+      if (caller.isAuthenticated && caller.userRec) {
+        caller.userRec.aiUsedToday = Math.max(0, caller.userRec.aiUsedToday - 1);
+        caller.userRec.aiUsedMonth = Math.max(0, caller.userRec.aiUsedMonth - 1);
+      } else {
+        const gUsage = getGuestUsage(caller.callerKey);
+        gUsage.count = Math.max(0, gUsage.count - 1);
+        guestDailyUsage.set(caller.callerKey, gUsage);
+      }
+    }
     if (spentCredit && caller.uid) {
       await platformStore.adjustCreditsAtomic({
         uid: caller.uid,

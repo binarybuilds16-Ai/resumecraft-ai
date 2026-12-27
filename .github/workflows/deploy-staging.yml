@@ -5,6 +5,9 @@ on:
     branches: [staging]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   deploy-staging:
     runs-on: ubuntu-latest
@@ -17,11 +20,14 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npm run lint
+      - run: npm run lint:rules
+      - run: npm run verify
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
           VITE_TURNSTILE_SITE_KEY: ${{ secrets.STAGING_TURNSTILE_SITE_KEY }}
+      - run: node scripts/check-secrets.mjs
 
       - name: Deploy Frontend to Cloudflare Pages (Staging)
         uses: cloudflare/wrangler-action@v3
