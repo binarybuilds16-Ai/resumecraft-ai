@@ -458,6 +458,11 @@ export function createApiApp() {
   // -------------------------------------------------------------------------
   app.use('/api/v1/admin', adminRouter);
 
+  // Return JSON 404 for unknown API routes (covers both local server and Vercel serverless api/index.ts)
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'API endpoint not found.' });
+  });
+
   // Safe API fallback error handler (prevents socket hangs or stack trace leaks)
   app.use('/api', (err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     const status =

@@ -725,12 +725,14 @@ export const LandingPage: React.FC = () => {
                 glass
                 className="relative flex h-full flex-col justify-between border-[#0F766E] p-8 ring-1 ring-[#0F766E]/15"
               >
-                <span className="absolute top-6 right-6 rounded-full bg-[#0F766E] px-4 py-1 text-sm font-semibold tracking-[0.04em] text-white uppercase">
-                  Most Popular
-                </span>
                 <div>
-                  <div className="text-sm font-medium text-[#0F766E]">
-                    Complete career growth suite
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-sm font-medium text-[#0F766E]">
+                      Complete career growth suite
+                    </div>
+                    <span className="shrink-0 rounded-full bg-[#0F766E] px-3 py-1 text-xs font-semibold tracking-[0.04em] text-white uppercase">
+                      Most Popular
+                    </span>
                   </div>
                   <h3 className="mt-1 font-display text-2xl font-medium text-[var(--ink)]">Pro</h3>
                   <div className="mt-4 flex items-baseline gap-1.5">
