@@ -52,6 +52,8 @@
 
 ## Change Log (Newest First)
 
+- **2026-12-31 (Codex)** — Merged the responsive UI and homepage preview transitions with the existing scroll progress bar, visibility guard, flow showcase and compact builder presets. No security findings changed.
+
 - **2026-12-27 (Antigravity) — UI/UX, Motion Graphics & Performance Upgrade:**
   - Evaluated Motion, GSAP, Lenis, Lottie, Rive, Three.js, React Three Fiber, and Lucide React; kept existing `motion` + `lucide-react` + native CSS/SVG (`0` new runtime deps, `+20.87 KiB` PWA precache).
   - Added `ScrollProgressBar`, `InteractiveTiltCard` (CSS perspective, desktop pointer only), `TabVisibilityGuard`, `.rc-hero-grid`, selective `.is-scrolled` glassmorphism, and lazy-loaded `ResumeFlowShowcase` (`7.84 kB` / `2.55 kB` gzip).

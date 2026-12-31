@@ -535,7 +535,7 @@ export const JobMatchPage: React.FC = () => {
                           ? analysis.missingKeywords.join(' · ')
                           : 'No missing keywords detected'}
                       </div>
-                      <p className="mt-2 text-[11px] text-[var(--muted)]">
+                      <p className="mt-2 text-sm text-[var(--muted)]">
                         Only add a missing keyword if you genuinely have experience with it.
                       </p>
                     </div>
@@ -622,13 +622,13 @@ export const JobMatchPage: React.FC = () => {
 
                               <div className="mt-3 grid gap-3 md:grid-cols-2">
                                 <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
-                                  <div className="text-[11px] font-medium text-[var(--muted)]">Original</div>
+                                  <div className="text-sm font-medium text-[var(--muted)]">Original</div>
                                   <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
                                     {rw.originalBullet}
                                   </p>
                                 </div>
                                 <div className="rounded-xl border border-[var(--accent)]/35 bg-[var(--surface)] p-3">
-                                  <div className="text-[11px] font-semibold text-[var(--accent-ink)]">
+                                  <div className="text-sm font-semibold text-[var(--accent-ink)]">
                                     Tailored for JD
                                   </div>
                                   <p className="mt-1 text-xs leading-relaxed text-[var(--ink)]">
@@ -637,7 +637,7 @@ export const JobMatchPage: React.FC = () => {
                                 </div>
                               </div>
 
-                              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
+                              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--muted)]">
                                 <span>{rw.rationale}</span>
                                 {rw.matchedKeywords.length > 0 && (
                                   <span className="font-mono text-[var(--accent-ink)]">

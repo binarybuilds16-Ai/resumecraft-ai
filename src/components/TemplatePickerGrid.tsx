@@ -234,7 +234,7 @@ export const TemplatePickerGrid: React.FC<TemplatePickerGridProps> = ({
             className="h-9 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] pr-3 pl-8 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] p-0.5 text-[11px]">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] p-0.5 text-sm">
           {(
             [
               { key: 'all', label: 'All' },
@@ -261,7 +261,7 @@ export const TemplatePickerGrid: React.FC<TemplatePickerGridProps> = ({
             </button>
           ))}
         </div>
-        <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+        <span className="font-mono text-sm text-[var(--muted)] tabular-nums">
           {filteredIds.length} / {ALL_TEMPLATE_IDS.length}
         </span>
       </div>
@@ -281,7 +281,7 @@ export const TemplatePickerGrid: React.FC<TemplatePickerGridProps> = ({
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-sm font-medium transition-colors ${
                 active
                   ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]'
                   : 'border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]'
@@ -350,7 +350,7 @@ export const TemplatePickerGrid: React.FC<TemplatePickerGridProps> = ({
                 <div className="mt-2 flex items-start justify-between gap-1">
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-[var(--ink)]">{def.name}</div>
-                    <div className="truncate text-[10px] text-[var(--muted)]">
+                    <div className="truncate text-sm text-[var(--muted)]">
                       {def.category} · {isProTemplate(tid) ? 'Pro' : 'Free'}
                     </div>
                   </div>

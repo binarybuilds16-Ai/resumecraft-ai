@@ -204,7 +204,7 @@ export const ResponsiveResumeSheet: React.FC<ResponsiveResumeSheetProps> = React
                   style={{ top: topPx }}
                   className="no-print pointer-events-none absolute inset-x-0 z-10 border-t-2 border-dashed border-amber-500/75"
                 >
-                  <span className="absolute -top-5 right-3 rounded bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-900 shadow-2xs">
+                  <span className="absolute -top-5 right-3 rounded bg-amber-100 px-2 py-0.5 font-mono text-sm font-semibold text-amber-900 shadow-2xs">
                     Page {i + 1} / Page {i + 2} boundary
                   </span>
                 </div>

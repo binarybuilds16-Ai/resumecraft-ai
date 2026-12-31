@@ -126,23 +126,23 @@ export const AppLayout: React.FC = () => {
         { to: '/app/interview', label: 'Career Interview', icon: MessageSquare, end: false },
       ],
     },
-    {
+    ...(firstResumeId ? [{
       heading: 'Optimize',
       items: [
         {
-          to: firstResumeId ? `/app/resumes/${firstResumeId}/health` : '/app',
+          to: `/app/resumes/${firstResumeId}/health`,
           label: 'Resume Health',
           icon: Sparkles,
           end: false,
         },
         {
-          to: firstResumeId ? `/app/resumes/${firstResumeId}/match` : '/app',
+          to: `/app/resumes/${firstResumeId}/match`,
           label: 'Job Match',
           icon: Search,
           end: false,
         },
       ],
-    },
+    }] : []),
     {
       heading: 'Growth',
       items: [
@@ -183,12 +183,12 @@ export const AppLayout: React.FC = () => {
   }
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg)] text-[var(--ink)]">
+    <div className="rc-workspace flex min-h-screen bg-[var(--bg)] text-[var(--ink)]">
       <a href="#main-content" className="rc-skip">Skip to content</a>
       <CommandPalette />
 
       {/* Desktop persistent left sidebar */}
-      <aside className="no-print hidden w-52 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] lg:sticky lg:top-0 lg:flex lg:h-screen xl:w-60">
+      <aside className="no-print hidden w-56 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] lg:sticky lg:top-0 lg:flex lg:h-screen xl:w-60">
         <div className="flex h-16 items-center border-b border-[var(--line)] px-4">
           <Link
             to="/app"
@@ -199,7 +199,7 @@ export const AppLayout: React.FC = () => {
           </Link>
         </div>
 
-        <nav className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 py-5" aria-label="Workspace navigation">
+        <nav className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 py-6" aria-label="Workspace navigation">
           {navGroups.map((group) => (
             <div key={group.heading}>
               <div className="px-3 pb-1.5 text-xs font-semibold tracking-[0.06em] text-[var(--muted)] uppercase">
@@ -214,7 +214,7 @@ export const AppLayout: React.FC = () => {
                       to={item.to}
                       end={item.end}
                       className={({ isActive }) =>
-                        `relative flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-150 ${
+                        `relative flex min-h-12 items-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors duration-150 ${
                           isActive
                             ? 'text-[var(--accent-ink)]'
                             : 'text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]'
@@ -272,7 +272,7 @@ export const AppLayout: React.FC = () => {
                 }}
                 aria-label="Sign out"
                 title="Sign out"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -285,7 +285,7 @@ export const AppLayout: React.FC = () => {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar with selective glassmorphism on scroll */}
         <header
-          className={`no-print glass-app-bar sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--line)] px-3 sm:h-16 sm:gap-4 sm:px-6 ${
+          className={`no-print glass-app-bar sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--line)] px-2 sm:h-16 sm:gap-4 sm:px-6 ${
             scrolled ? 'is-scrolled' : ''
           }`}
         >
@@ -294,7 +294,7 @@ export const AppLayout: React.FC = () => {
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open workspace navigation menu"
-              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)] lg:hidden"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)] lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -303,30 +303,31 @@ export const AppLayout: React.FC = () => {
               aria-label="ResumeCraft AI dashboard"
               className="inline-flex shrink-0 items-center rounded-md transition-opacity duration-150 hover:opacity-85 lg:hidden"
             >
-              <BrandLogo isStatic className="h-6 w-auto sm:h-7" />
+              <span className="min-[420px]:hidden"><BrandLogo isStatic variant="icon" className="h-8 w-8" /></span>
+              <span className="hidden min-[420px]:block"><BrandLogo isStatic className="h-6 w-auto sm:h-8" /></span>
             </Link>
             <button
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
               aria-label="Search or jump to"
-              className="flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 text-sm text-[var(--muted)] transition-all duration-150 hover:border-[var(--line-strong)] hover:text-[var(--ink)] active:scale-[0.98] sm:min-h-[38px] sm:px-3.5"
+              className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 text-sm text-[var(--muted)] transition-all duration-150 hover:border-[var(--line-strong)] hover:text-[var(--ink)] active:scale-[0.98] sm:px-4"
             >
               <Search className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Search or jump to...</span>
-              <span className="hidden xs:inline sm:hidden">Search</span>
-              <kbd className="ml-2 hidden rounded border border-[var(--line)] px-1.5 py-0.5 font-mono text-[11px] sm:inline">
+              <span className="hidden lg:inline">Search or jump to...</span>
+              <span className="hidden md:inline lg:hidden">Search</span>
+              <kbd className="ml-2 hidden rounded border border-[var(--line)] px-1.5 py-0.5 font-mono text-sm lg:inline">
                 ⌘K
               </kbd>
             </button>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={handleToggleTheme}
               aria-label={isDarkActive ? 'Switch to light theme' : 'Switch to dark theme'}
               title={isDarkActive ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] transition-all duration-150 hover:border-[var(--line-strong)] hover:text-[var(--ink)] active:scale-95"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] transition-all duration-150 hover:border-[var(--line-strong)] hover:text-[var(--ink)] active:scale-95"
             >
               <motion.span
                 key={isDarkActive ? 'sun' : 'moon'}
@@ -338,7 +339,7 @@ export const AppLayout: React.FC = () => {
                 {isDarkActive ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </motion.span>
             </button>
-            <PWAInstallButton compact />
+            <div className="hidden lg:contents"><PWAInstallButton compact /></div>
             {isGuest && (
               <Button size="sm" variant="accent" onClick={() => navigate('/signup')}>
                 <span className="hidden sm:inline">Save to cloud</span>
@@ -354,7 +355,7 @@ export const AppLayout: React.FC = () => {
             <Link
               to="/app/settings"
               aria-label="Settings"
-              className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:flex lg:hidden"
+              className="hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:flex lg:hidden"
             >
               <Settings className="h-4 w-4" />
             </Link>
@@ -388,7 +389,7 @@ export const AppLayout: React.FC = () => {
                     type="button"
                     onClick={() => setMobileDrawerOpen(false)}
                     aria-label="Close workspace navigation menu"
-                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -397,7 +398,7 @@ export const AppLayout: React.FC = () => {
                 <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
                   {navGroups.map((group) => (
                     <div key={group.heading}>
-                      <div className="px-3 pb-1 text-[11px] font-semibold tracking-[0.06em] text-[var(--muted)] uppercase">
+                      <div className="px-3 pb-1 text-sm font-semibold tracking-[0.06em] text-[var(--muted)] uppercase">
                         {group.heading}
                       </div>
                       <div className="space-y-0.5">
@@ -471,7 +472,7 @@ export const AppLayout: React.FC = () => {
                           navigate('/');
                         }}
                         aria-label="Sign out"
-                        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+                        className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
                       >
                         <LogOut className="h-4 w-4" />
                       </button>
@@ -505,7 +506,7 @@ export const AppLayout: React.FC = () => {
         {/* Mobile bottom tab bar (<= 56px height to respect 15% mobile sticky cap) */}
         <nav
           aria-label="Mobile workspace navigation"
-          className="no-print glass-app-bar is-scrolled fixed right-0 bottom-0 left-0 z-30 flex h-14 items-center justify-around border-t border-[var(--line)] px-2 lg:hidden"
+          className="no-print glass-app-bar is-scrolled fixed right-0 bottom-0 left-0 z-30 flex h-14 items-center justify-around border-t border-[var(--line)] sm:px-2 lg:hidden"
         >
           {mobileTabs.map((tab) => {
             const Icon = tab.icon;
@@ -515,7 +516,7 @@ export const AppLayout: React.FC = () => {
                 to={tab.to}
                 end={tab.end}
                 className={({ isActive }) =>
-                  `relative flex flex-col items-center gap-0.5 px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  `relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 text-sm font-medium transition-colors ${
                     isActive ? 'text-[var(--accent)]' : 'text-[var(--muted)]'
                   }`
                 }

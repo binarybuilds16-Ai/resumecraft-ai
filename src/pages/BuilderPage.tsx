@@ -572,14 +572,14 @@ export const BuilderPage: React.FC = () => {
             <div className="grid min-w-0 grid-cols-1 2xl:grid-cols-12">
               <div className="border-b border-[var(--line)] bg-[var(--surface)] p-2.5 2xl:col-span-4 2xl:border-r 2xl:border-b-0">
                 <div className="mb-1.5 flex items-center justify-between px-2">
-                  <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--muted)] uppercase">
+                  <span className="text-sm font-semibold tracking-[0.06em] text-[var(--muted)] uppercase">
                     <span className="2xl:hidden">Section: {SECTION_LABELS[activeSection]}</span>
                     <span className="hidden 2xl:inline">Drag to reorder</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setMobileSectionsOpen((v) => !v)}
-                    className="cursor-pointer rounded-md border border-[var(--line)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--surface-subtle)] 2xl:hidden"
+                    className="cursor-pointer rounded-md border border-[var(--line)] px-2.5 py-0.5 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-subtle)] 2xl:hidden"
                   >
                     {mobileSectionsOpen ? 'Done' : 'Switch / Reorder'}
                   </button>
@@ -621,7 +621,7 @@ export const BuilderPage: React.FC = () => {
 
                 {completionReport && (
                   <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-3">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--ink)]">
+                    <div className="flex items-center justify-between text-sm font-semibold text-[var(--ink)]">
                       <span>Completion</span>
                       <span className="font-mono text-[var(--accent)] tabular-nums">
                         {completionReport.percent}%
@@ -638,7 +638,7 @@ export const BuilderPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setActiveSection(completionReport.duplicates[0].section)}
-                        className="mt-2.5 flex w-full cursor-pointer items-start gap-1.5 rounded-lg bg-[var(--warn-soft)]/70 px-2 py-1.5 text-left text-[11px] text-[var(--warn-ink)] hover:opacity-90"
+                        className="mt-2.5 flex w-full cursor-pointer items-start gap-1.5 rounded-lg bg-[var(--warn-soft)]/70 px-2 py-1.5 text-left text-sm text-[var(--warn-ink)] hover:opacity-90"
                       >
                         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                         <span className="line-clamp-2">{completionReport.duplicates[0].message}</span>
@@ -651,20 +651,20 @@ export const BuilderPage: React.FC = () => {
                             key={`${item.section}_${idx}`}
                             type="button"
                             onClick={() => setActiveSection(item.section)}
-                            className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-left text-[11px] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                            className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-left text-sm text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
                           >
                             <span className="truncate">{item.label}</span>
-                            <span className="shrink-0 font-mono text-[10px] text-[var(--accent)]">Fix →</span>
+                            <span className="shrink-0 font-mono text-sm text-[var(--accent)]">Fix →</span>
                           </button>
                         ))}
                       </div>
                     ) : (
-                      <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--accent-ink)]">
+                      <div className="mt-2 flex items-center gap-1.5 text-sm text-[var(--accent-ink)]">
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                         <span>All core sections ready</span>
                       </div>
                     )}
-                  <div className="mt-2.5 flex items-center gap-1.5 border-t border-[var(--line)] pt-2 text-[10px] text-[var(--muted)]">
+                  <div className="mt-2.5 flex items-center gap-1.5 border-t border-[var(--line)] pt-2 text-sm text-[var(--muted)]">
                       <Keyboard className="h-3 w-3 shrink-0" />
                       <span>Ctrl+S save · Ctrl+Z undo · Ctrl+K jump</span>
                     </div>
@@ -763,7 +763,7 @@ export const BuilderPage: React.FC = () => {
                   Fit 1 page
                 </button>
               )}
-              <div className="inline-flex items-center rounded-full border border-[var(--line)] bg-[var(--surface)] p-0.5 text-[11px]">
+              <div className="inline-flex items-center rounded-full border border-[var(--line)] bg-[var(--surface)] p-0.5 text-sm">
                 {(
                   [
                     ['fit', 'Fit'],

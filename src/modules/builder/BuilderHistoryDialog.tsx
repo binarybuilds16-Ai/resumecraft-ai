@@ -185,7 +185,7 @@ export const BuilderHistoryDialog: React.FC<BuilderHistoryDialogProps> = ({
                 <div className="text-xs font-semibold tracking-[0.04em] text-[var(--ink)] uppercase">
                   Diff: Current draft vs. "{compareVersion.label}"
                 </div>
-                <span className="font-mono text-[11px] text-[var(--muted)]">
+                <span className="font-mono text-sm text-[var(--muted)]">
                   +{diff.addedBullets.length} / -{diff.removedBullets.length} bullets
                 </span>
               </div>

@@ -43,17 +43,17 @@ const policies = {
 export function Policy({ page }: { page: keyof typeof policies }) {
   const { title, sections } = policies[page];
   return (
-    <article className="mx-auto max-w-3xl px-5 py-14 text-[var(--ink)]">
+    <article className="mx-auto max-w-3xl px-6 py-14 text-[var(--ink)]">
       <p className="text-sm font-semibold">ResumeCraft AI</p>
       <h1 className="mt-2 font-display text-4xl">{title}</h1>
       {page === 'cookies' && <CookieChoices settings />}
       {sections.map(([heading, body]) => (
-        <section key={heading} className="mt-7">
+        <section key={heading} className="mt-8">
           <h2 className="text-lg font-semibold">{heading}</h2>
           <p className="mt-2 leading-7 text-[var(--muted)]">{body}</p>
         </section>
       ))}
-      <nav aria-label="Support" className="mt-8 flex flex-wrap gap-5 underline">
+      <nav aria-label="Support" className="mt-8 flex flex-wrap gap-6 underline">
         <Link to="/contact">Contact ResumeCraft AI</Link>
         <a href="/font-licenses.txt">Font licenses</a>
         <Link to="/contact?request=deletion">Request data deletion</Link>

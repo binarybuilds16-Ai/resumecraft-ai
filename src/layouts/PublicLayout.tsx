@@ -138,7 +138,7 @@ export const PublicLayout: React.FC = () => {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <div className="rc-public flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
       <TabVisibilityGuard />
       <ScrollProgressBar />
       <a href="#main-content" className="rc-skip">Skip to content</a>
@@ -147,7 +147,7 @@ export const PublicLayout: React.FC = () => {
           scrolled ? 'is-scrolled border-[var(--line)]' : 'border-[var(--line)]/70'
         }`}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:gap-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:gap-8">
           {/* Zone 1: Static inline SVG brand lockup with subtle hover polish */}
           <Link
             to="/"
@@ -160,7 +160,7 @@ export const PublicLayout: React.FC = () => {
           {/* Zone 2: 4 concise single-line text links with animated active indicator */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-5 text-sm font-medium text-[var(--muted)] md:flex lg:gap-7"
+            className="hidden items-center gap-4 text-sm font-medium text-[var(--muted)] md:flex lg:gap-8"
           >
             {navLinks.map((item) =>
               item.isAnchor ? (
@@ -211,7 +211,7 @@ export const PublicLayout: React.FC = () => {
               onClick={toggleTheme}
               aria-label={isDarkActive ? 'Switch to light theme' : 'Switch to dark theme'}
               title={isDarkActive ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] transition-all duration-150 hover:border-[var(--line-strong)] hover:text-[var(--ink)] active:scale-95"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] transition-all duration-150 hover:border-[var(--line-strong)] hover:text-[var(--ink)] active:scale-95"
             >
               <motion.span
                 key={isDarkActive ? 'sun' : 'moon'}

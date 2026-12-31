@@ -207,7 +207,7 @@ export const CommandPalette: React.FC = () => {
                 placeholder="Type a command or resume name..."
                 className="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none"
               />
-              <kbd className="rounded border border-[var(--line)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--muted)]">
+              <kbd className="rounded border border-[var(--line)] px-1.5 py-0.5 font-mono text-sm text-[var(--muted)]">
                 ESC
               </kbd>
             </div>

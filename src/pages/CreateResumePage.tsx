@@ -552,11 +552,11 @@ export const CreateResumePage: React.FC = () => {
     <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
       {/* Focused Workspace Header */}
       <div className="mx-auto max-w-2xl text-center">
-        <p className="text-[11px] font-semibold tracking-[0.14em] text-[var(--accent-ink)] uppercase">
-          Universal Resume Workspace
+        <p className="text-sm font-semibold tracking-[0.14em] text-[var(--accent-ink)] uppercase">
+          Resume builder
         </p>
-        <h1 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-5xl">
-          Let&apos;s Build Your Resume
+        <h1 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[var(--ink)]">
+          Start with what you have
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[var(--muted)] sm:text-base">
           Paste, upload, scan or speak. Turn your career information into a professional resume in
@@ -602,7 +602,7 @@ export const CreateResumePage: React.FC = () => {
             void handleFilesAdded(e.dataTransfer.files);
           }
         }}
-        className={`relative mt-8 rounded-[24px] border bg-[var(--surface)] shadow-sm transition-[border-color,box-shadow] ${
+        className={`glass-surface relative mt-8 rounded-3xl border transition-[border-color,box-shadow] ${
           dragActive
             ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/25'
             : 'border-[var(--line-strong)] focus-within:border-[var(--accent)] focus-within:shadow-md'
@@ -642,7 +642,7 @@ export const CreateResumePage: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={voice.cancelRecording}
-                className="h-7 px-2.5 text-xs"
+                className="h-7 px-4 text-xs"
               >
                 Cancel
               </Button>
@@ -686,19 +686,19 @@ export const CreateResumePage: React.FC = () => {
             rows={5}
             aria-label="Career information composer"
             placeholder="Paste your old resume, biodata, education, experience, skills, projects or simply tell us about yourself..."
-            className="w-full resize-none bg-transparent text-sm leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)]/85 focus:outline-none sm:text-[15px]"
+            className="w-full resize-none bg-transparent text-sm leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)]/85 focus:outline-none sm:text-base"
           />
         </div>
 
         {/* Integrated Action Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-3.5 py-2.5 sm:px-5">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void handlePasteClipboard()}
               title="Paste text from clipboard"
               aria-label="Paste text from clipboard"
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-2.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface)]"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface)]"
             >
               <ClipboardPaste className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>Paste</span>
@@ -710,7 +710,7 @@ export const CreateResumePage: React.FC = () => {
               onClick={() => fileInputRef.current?.click()}
               title="Upload PDF, DOCX, TXT, image, or ResumeCraft JSON backup"
               aria-label="Upload resume or career documents"
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-2.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface)] disabled:opacity-50"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface)] disabled:opacity-50"
             >
               <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>Upload</span>
@@ -722,7 +722,7 @@ export const CreateResumePage: React.FC = () => {
               onClick={() => ocrImageInputRef.current?.click()}
               title="Scan a document image with English OCR (JPEG, PNG, WEBP)"
               aria-label="Scan document image with English OCR"
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-2.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface)] disabled:opacity-50"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface)] disabled:opacity-50"
             >
               <ScanText className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>OCR Scan</span>
@@ -734,7 +734,7 @@ export const CreateResumePage: React.FC = () => {
               onClick={() => setCameraOpen(true)}
               title="Capture a printed resume or certificate with your camera"
               aria-label="Capture document with camera"
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-2.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface)] disabled:opacity-50"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface)] disabled:opacity-50"
             >
               <Camera className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>Camera</span>
@@ -750,7 +750,7 @@ export const CreateResumePage: React.FC = () => {
                   : 'Voice input requires Chrome, Edge, or Safari'
               }
               aria-label={voice.isRecording ? 'Stop voice recording' : 'Start English voice input'}
-              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+              className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 text-xs font-medium transition-colors disabled:opacity-50 ${
                 voice.isRecording
                   ? 'border-red-400 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300'
                   : 'border-[var(--line)] bg-[var(--surface-subtle)] text-[var(--ink)] hover:border-[var(--line-strong)] hover:bg-[var(--surface)]'
@@ -773,7 +773,7 @@ export const CreateResumePage: React.FC = () => {
                 <span>Clear</span>
               </button>
             )}
-            <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+            <span className="font-mono text-sm text-[var(--muted)] tabular-nums">
               {combinedSourceText.length > 0
                 ? `${combinedSourceText.length.toLocaleString()} chars`
                 : 'PDF · DOCX · TXT · Image · Voice'}

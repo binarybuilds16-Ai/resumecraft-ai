@@ -240,11 +240,11 @@ export const AdminDashboardPage: React.FC = () => {
                 Add this secret to Google Authenticator / Authy (or save it as{' '}
                 <code className="font-mono">ADMIN_TOTP_SECRET</code> in server Secrets):
               </p>
-              <div className="mt-2 break-all rounded-lg bg-[var(--surface)] px-3 py-2 font-mono text-[12px] text-[var(--ink)]">
+              <div className="mt-2 break-all rounded-lg bg-[var(--surface)] px-3 py-2 font-mono text-sm text-[var(--ink)]">
                 {mfaStatus.mfa.setupSecret}
               </div>
               {mfaStatus.mfa.previewCodeHint && (
-                <div className="mt-2 text-[11px] text-[var(--accent-ink)]">
+                <div className="mt-2 text-sm text-[var(--accent-ink)]">
                   Preview current 30s code:{' '}
                   <button
                     type="button"
@@ -382,7 +382,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)]">
                   {card.value}
                 </div>
-                <div className="mt-1 text-[11px] text-[var(--muted)]">{card.sub}</div>
+                <div className="mt-1 text-sm text-[var(--muted)]">{card.sub}</div>
               </Card>
             ))}
           </div>
@@ -424,7 +424,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </dd>
                 </div>
               </dl>
-              <p className="mt-3 text-[11px] text-[var(--muted)]">
+              <p className="mt-3 text-sm text-[var(--muted)]">
                 {data.metrics.infrastructureStatus.databaseUsageNote}
               </p>
             </Card>
@@ -489,7 +489,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <div className="flex items-center gap-2 font-semibold text-[var(--ink)]">
                         <span>{p.label}</span>
                         <span
-                          className={`rounded-md px-2 py-0.5 font-mono text-[10px] ${
+                          className={`rounded-md px-2 py-0.5 font-mono text-sm ${
                             p.configured
                               ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                               : 'bg-[var(--neutral-soft)] text-[var(--muted)]'
@@ -498,7 +498,7 @@ export const AdminDashboardPage: React.FC = () => {
                           {p.configured ? `${p.envKeyName} configured` : `${p.envKeyName} missing`}
                         </span>
                         <span
-                          className={`rounded-md px-2 py-0.5 font-mono text-[10px] ${
+                          className={`rounded-md px-2 py-0.5 font-mono text-sm ${
                             p.health?.circuitState === 'open'
                               ? 'bg-[var(--danger-soft)] text-[var(--danger)]'
                               : 'bg-[var(--surface)] text-[var(--muted)]'
@@ -507,12 +507,12 @@ export const AdminDashboardPage: React.FC = () => {
                           circuit: {p.health?.circuitState || 'closed'}
                         </span>
                       </div>
-                      <div className="mt-1 text-[11px] text-[var(--muted)]">
+                      <div className="mt-1 text-sm text-[var(--muted)]">
                         Priority #{p.priority} · Primary: <code className="font-mono">{p.primaryModel}</code> · Light:{' '}
                         <code className="font-mono">{p.lightModel}</code> · Calls: {p.health?.totalCalls || 0} (Failures:{' '}
                         {p.health?.totalFailures || 0}, Last latency: {p.health?.lastLatencyMs || 0}ms)
                       </div>
-                      <div className="mt-0.5 text-[11px] text-[var(--muted)]">{p.freeTierNote}</div>
+                      <div className="mt-0.5 text-sm text-[var(--muted)]">{p.freeTierNote}</div>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -612,7 +612,7 @@ export const AdminDashboardPage: React.FC = () => {
                 >
                   <div>
                     <div className="font-semibold text-[var(--ink)]">{u.email || u.uid}</div>
-                    <div className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
+                    <div className="mt-0.5 font-mono text-sm text-[var(--muted)]">
                       Plan: {u.plan.toUpperCase()} · Status: {u.status} · Ad-Free: {u.adFree ? 'Yes' : 'No'} · AI Today: {u.aiUsedToday} · Credits: {u.creditsBalance}
                     </div>
                   </div>

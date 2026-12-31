@@ -225,7 +225,7 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
                 <div className="font-semibold text-[var(--ink)]">
                   Previewing Pro Layout ({currentTpl?.name})
                 </div>
-                <p className="text-[11px] text-[var(--muted)]">
+                <p className="text-sm text-[var(--muted)]">
                   Pro unlocks exporting all 14 exclusive executive &amp; portrait designs, or switch to any Free template anytime.
                 </p>
               </div>
@@ -266,7 +266,7 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
             <button
               type="button"
               onClick={handleHideEmptySections}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-sm font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
             >
               <EyeOff className="h-3 w-3" />
               Hide empty
@@ -274,7 +274,7 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
             <button
               type="button"
               onClick={handleResetFormatting}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-sm font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
             >
               <RotateCcw className="h-3 w-3" />
               Reset style
@@ -324,8 +324,8 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
                       : 'border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--line-strong)]'
                   }`}
                 >
-                  <div className="truncate text-[11px] font-semibold">{preset.label}</div>
-                  <div className="truncate text-[10px] text-[var(--muted)]">
+                  <div className="truncate text-sm font-semibold">{preset.label}</div>
+                  <div className="truncate text-sm text-[var(--muted)]">
                     {preset.font} · {preset.fontSize}pt
                   </div>
                 </button>
@@ -637,7 +637,7 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
             ? resume.design.showPhoto
             : Boolean(TEMPLATE_DEFINITIONS[resume.templateId]?.hasPhoto)) && (
             <div className="mt-2.5 flex items-center gap-2">
-              <span className="text-[11px] text-[var(--muted)]">Frame:</span>
+              <span className="text-sm text-[var(--muted)]">Frame:</span>
               {(['circle', 'rounded', 'square'] as PhotoShapeOption[]).map((shape) => {
                 const current =
                   resume.design.photoShape ||
@@ -654,7 +654,7 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
                         return prev;
                       })
                     }
-                    className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-medium capitalize transition-colors ${
+                    className={`cursor-pointer rounded-lg border px-2.5 py-1 text-sm font-medium capitalize transition-colors ${
                       active
                         ? 'border-[var(--accent)] bg-[var(--accent-soft)]/60 text-[var(--accent-ink)]'
                         : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--ink)]'
@@ -725,7 +725,7 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <span className="text-xs font-medium text-[var(--muted)]">Accent color</span>
-            <span className="font-mono text-[11px] text-[var(--muted)]">{resume.design.accent}</span>
+            <span className="font-mono text-sm text-[var(--muted)]">{resume.design.accent}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {ACCENT_SWATCHES.map((sw) => (
@@ -748,7 +748,7 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
             ))}
             <label
               title="Custom hex color"
-              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--bg)] px-2 text-[11px] text-[var(--muted)]"
+              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--bg)] px-2 text-sm text-[var(--muted)]"
             >
               <input
                 type="color"
@@ -795,11 +795,11 @@ export const BuilderDesignPanel: React.FC<BuilderDesignPanelProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium text-[var(--ink)]">{preset.label}</span>
-                  <span className="font-mono text-[10px] text-[var(--accent-ink)]">
+                  <span className="font-mono text-sm text-[var(--accent-ink)]">
                     {preset.paperSize} · {preset.dateExample}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-snug text-[var(--muted)]">{preset.guidance}</p>
+                <p className="mt-1 text-sm leading-snug text-[var(--muted)]">{preset.guidance}</p>
               </button>
             );
           })}

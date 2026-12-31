@@ -323,7 +323,7 @@ export const AnalyticsPage: React.FC = () => {
                       <tr key={row.resume.id} className="hover:bg-[var(--bg)]/60">
                         <td className="py-3 pr-4">
                           <div className="font-medium text-[var(--ink)]">{row.resume.title}</div>
-                          <div className="font-mono text-[11px] text-[var(--muted)]">
+                          <div className="font-mono text-sm text-[var(--muted)]">
                             ~{row.health.estimatedWords} words · ~{row.health.estimatedPages}p
                           </div>
                         </td>

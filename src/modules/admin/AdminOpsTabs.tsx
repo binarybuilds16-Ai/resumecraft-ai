@@ -196,7 +196,7 @@ export const AdminMonetizationTab: React.FC<{
             >
               <span className="truncate font-medium text-[var(--ink)]">{tpl.name}</span>
               <span
-                className={`ml-2 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] uppercase ${
+                className={`ml-2 shrink-0 rounded px-1.5 py-0.5 font-mono text-sm uppercase ${
                   tier === 'pro'
                     ? 'bg-[var(--accent)] text-white'
                     : 'bg-[var(--surface)] text-[var(--muted)]'
@@ -504,7 +504,7 @@ export const AdminOpsTab: React.FC<{
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-semibold text-[var(--ink)]">{t.subject}</span>
-                  <span className="ml-2 font-mono text-[10px] text-[var(--muted)] uppercase">
+                  <span className="ml-2 font-mono text-sm text-[var(--muted)] uppercase">
                     [{t.category}] · {t.email} · {t.id}
                   </span>
                 </div>
@@ -521,7 +521,7 @@ export const AdminOpsTab: React.FC<{
                           `Ticket marked ${st}`
                         )
                       }
-                      className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[10px] ${
+                      className={`cursor-pointer rounded-md px-2 py-1 font-mono text-sm ${
                         t.status === st
                           ? 'bg-[var(--ink)] text-[var(--bg)]'
                           : 'border border-[var(--line)] text-[var(--muted)]'
@@ -553,7 +553,7 @@ export const AdminOpsTab: React.FC<{
           ) : (
             data.errorLogs.map((e) => (
               <div key={e.id} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-2.5">
-                <div className="flex justify-between font-mono text-[10px] text-[var(--danger)]">
+                <div className="flex justify-between font-mono text-sm text-[var(--danger)]">
                   <span>
                     {e.source} · {e.code}
                   </span>
@@ -576,13 +576,13 @@ export const AdminOpsTab: React.FC<{
           ) : (
             data.auditLogs.map((a) => (
               <div key={a.id} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-2.5">
-                <div className="flex justify-between font-mono text-[10px] text-[var(--accent-ink)]">
+                <div className="flex justify-between font-mono text-sm text-[var(--accent-ink)]">
                   <span>
                     {a.action} · {a.target}
                   </span>
                   <span>{new Date(a.createdAt).toLocaleTimeString()}</span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-[var(--muted)]">
+                <div className="mt-0.5 text-sm text-[var(--muted)]">
                   {a.actorEmail}: {a.details}
                 </div>
               </div>

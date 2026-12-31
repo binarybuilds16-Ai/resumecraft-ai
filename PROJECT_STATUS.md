@@ -1,5 +1,11 @@
 # ResumeCraft AI — Project Status
 
+## Interface update — local build
+
+Homepage transitions use the existing Motion package and CSS. Card entrances follow native scrolling in supporting browsers and respect reduced-motion preferences.
+
+The UI uses four roles defined in src/interface.css and mapped in src/index.css. Labels are 14px and body text is 16px. Section headings and the landing title scale from 32px and 80px on wide screens to 24px and 48px on phones, with a 40px title below 368px. Layout spacing uses 8px increments with half steps for compact controls. Keep document typography, logo geometry and export formats independent. Glass surfaces have opaque alternatives and use the existing light and dark palettes.
+
 ## Current local review — pending deployment
 
 See [security and privacy review](docs/SECURITY_AND_PRIVACY.md). The current Vercel routing uses api/index.ts with Express. This checkout has no private .env file. Admin access now requires a server allowlist. On Vercel, support submissions require confirmed Supabase storage. Confirm deployment settings before release. Local typecheck, Firestore lint, build and 20 verification cases passed. Guest export, cancellation, deletion and unreadable-data handling were checked in isolated Chromium sessions. Firebase Auth and Firestore emulator tests passed with 51 versions. Hosted Firebase remains unverified. The Supabase Free project was inactive. Support SQL passed locally with simulated REST. See [integration notes](docs/INTEGRATIONS.md).

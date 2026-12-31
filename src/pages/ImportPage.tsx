@@ -844,7 +844,7 @@ export const ImportPage: React.FC = () => {
                     />
 
                     {draft.sourceSnippet && (
-                      <div className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                      <div className="mt-2 font-mono text-sm text-[var(--muted)]">
                         Source excerpt: "{draft.sourceSnippet}"
                       </div>
                     )}

@@ -49,7 +49,7 @@ export const CreateTemplateDrawer: React.FC<CreateTemplateDrawerProps> = ({
           <span className="text-xs font-medium text-[var(--ink)]">
             {selectedTemplateDef.name}
           </span>
-          <span className="text-[11px] text-[var(--muted)]">
+          <span className="text-sm text-[var(--muted)]">
             · {isProTemplate(selectedTemplateId) ? 'Pro' : 'Free'}
           </span>
         </div>

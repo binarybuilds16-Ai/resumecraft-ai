@@ -15,9 +15,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const base =
       'inline-flex items-center justify-center gap-2 font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100';
     const sizes = {
-      sm: 'min-h-[38px] px-3.5 py-1.5 text-sm rounded-full',
-      md: 'min-h-[44px] px-5 py-2.5 text-sm rounded-full',
-      lg: 'min-h-[48px] px-6 py-3 text-base rounded-full',
+      sm: 'min-h-10 px-4 py-2 text-sm rounded-full',
+      md: 'min-h-12 px-6 py-2 text-sm rounded-full',
+      lg: 'min-h-14 px-6 py-4 text-base rounded-full',
     };
     const variants = {
       primary:
@@ -47,7 +47,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
   ({ className = '', ...props }, ref) => (
     <input
       ref={ref}
-      className={`min-h-[44px] w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
+      className={`min-h-12 w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
       {...props}
     />
   )
@@ -60,7 +60,7 @@ export const Textarea = React.forwardRef<
 >(({ className = '', ...props }, ref) => (
   <textarea
     ref={ref}
-    className={`w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
+    className={`w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
     {...props}
   />
 ));
@@ -70,7 +70,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
   ({ className = '', ...props }, ref) => (
     <select
       ref={ref}
-      className={`min-h-[44px] w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
+      className={`min-h-12 w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-sm text-[var(--ink)] transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent)]/15 focus:outline-none ${className}`}
       {...props}
     />
   )
@@ -84,7 +84,7 @@ export const Card: React.FC<{
   glass?: boolean;
 }> = ({ children, className = '', interactive = false, glass = false }) => (
   <div
-    className={`rounded-[20px] border border-[var(--line)] ${
+    className={`rc-card rounded-3xl border border-[var(--line)] ${
       glass ? 'glass-surface' : 'bg-[var(--surface)]'
     } ${interactive ? 'card-interactive' : ''} ${className}`}
   >
@@ -241,13 +241,13 @@ export const EmptyState: React.FC<{
       initial={reduced ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: MOTION_EASE }}
-      className="flex flex-col items-center justify-center rounded-[20px] border border-dashed border-[var(--line-strong)] bg-[var(--surface)] px-6 py-14 text-center"
+      className="flex flex-col items-center justify-center glass-surface rounded-3xl border border-[var(--line)] px-6 py-16 text-center"
     >
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)]">
         {icon}
       </div>
-      <h3 className="font-display text-xl font-medium text-[var(--ink)]">{title}</h3>
-      <p className="mt-2 max-w-md text-sm text-[var(--muted)]">{description}</p>
+      <h3 className="font-display text-2xl font-medium text-[var(--ink)]">{title}</h3>
+      <p className="mt-4 max-w-md text-base text-[var(--muted)]">{description}</p>
       {action && <div className="mt-6">{action}</div>}
     </motion.div>
   );

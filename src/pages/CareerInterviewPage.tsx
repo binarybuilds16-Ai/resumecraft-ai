@@ -288,7 +288,7 @@ export const CareerInterviewPage: React.FC = () => {
                         : 'border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)]'
                     }`}
                   >
-                    <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold opacity-70">
+                    <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold opacity-70">
                       {turn.role === 'assistant' ? (
                         <>
                           <MessageSquare className="h-3 w-3" />
@@ -408,7 +408,7 @@ export const CareerInterviewPage: React.FC = () => {
                         : 'border-[var(--line)] bg-[var(--bg)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2 text-sm">
                       <span className="font-mono text-[var(--accent)] uppercase">{claim.type}</span>
                       <span className="font-mono text-[var(--muted)]">
                         Confidence: {claim.confidence}
@@ -526,7 +526,7 @@ export const CareerInterviewPage: React.FC = () => {
                         <div className="text-sm font-medium text-[var(--ink)]">{item.skill}</div>
                         <div className="mt-0.5 text-xs text-[var(--muted)]">{item.reason}</div>
                       </div>
-                      <span className="shrink-0 font-mono text-[11px] text-[var(--muted)] uppercase">
+                      <span className="shrink-0 font-mono text-sm text-[var(--muted)] uppercase">
                         {item.confidence}
                       </span>
                     </div>

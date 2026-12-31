@@ -694,7 +694,7 @@ export const RoadmapInterviewPage: React.FC = () => {
 
                     {turn.answer && (
                       <div className="mt-3 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-3.5 text-sm text-[var(--ink)]">
-                        <div className="text-[11px] font-semibold tracking-wider text-[var(--muted)] uppercase">
+                        <div className="text-sm font-semibold tracking-wider text-[var(--muted)] uppercase">
                           Your answer
                         </div>
                         <p className="mt-1 whitespace-pre-wrap">{turn.answer}</p>

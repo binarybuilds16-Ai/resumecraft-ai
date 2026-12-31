@@ -287,7 +287,7 @@ export const GrowthPage: React.FC = () => {
               {simLoading ? 'Running evaluator review...' : 'Run Recruiter Simulation'}
             </Button>
             {aiQuota && (
-              <div className="text-center font-mono text-[11px] text-[var(--muted)]">
+              <div className="text-center font-mono text-sm text-[var(--muted)]">
                 AI quota today: {aiQuota.used}/{aiQuota.limit}
               </div>
             )}
@@ -502,7 +502,7 @@ export const GrowthPage: React.FC = () => {
                           className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bg)] px-2.5 py-1.5"
                         >
                           <span className="truncate font-medium text-[var(--ink)]">{src.label}</span>
-                          <span className="shrink-0 font-mono text-[10px] text-[var(--accent)] uppercase">
+                          <span className="shrink-0 font-mono text-sm text-[var(--accent)] uppercase">
                             {src.kind}
                           </span>
                         </li>

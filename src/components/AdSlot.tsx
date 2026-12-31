@@ -45,7 +45,7 @@ export const AdSlot: React.FC<AdSlotProps> = ({ placement, userIsAdFree = false,
       aria-label="Sponsored content"
       className={`rounded-2xl border border-[var(--line)] bg-[var(--surface)]/70 p-3 text-center ${className}`}
     >
-      <div className="mb-1 text-[10px] font-medium tracking-[0.08em] text-[var(--muted)] uppercase">
+      <div className="mb-1 text-sm font-medium tracking-[0.08em] text-[var(--muted)] uppercase">
         Sponsored
       </div>
       <ins

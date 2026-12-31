@@ -156,7 +156,7 @@ export const SettingsPage: React.FC = () => {
         <p className="mt-1 text-sm text-[var(--muted)]">
           Choose Ivory Light, Obsidian Dark, or automatically match your operating system.
         </p>
-        <div className="mt-4 grid grid-cols-3 gap-3">
+        <div className="mt-4 grid grid-cols-3 gap-4">
           {(
             [
               ['light', 'Light', Sun],
@@ -196,7 +196,7 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        <label className="mt-5 flex items-start gap-3 rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-4 text-sm">
+        <label className="mt-6 flex items-start gap-4 rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-4 text-sm">
           <input
             type="checkbox"
             className="mt-1"
@@ -266,9 +266,9 @@ export const SettingsPage: React.FC = () => {
               setSendingFb(false);
             }
           }}
-          className="mt-4 space-y-3"
+          className="mt-4 space-y-4"
         >
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             <Select
               value={fbCategory}
               onChange={(e) => setFbCategory(e.target.value as typeof fbCategory)}
@@ -305,7 +305,7 @@ export const SettingsPage: React.FC = () => {
           Your workspace archive includes personal details and saved versions. Store the downloaded JSON file privately. For billing or support records, contact us separately.
         </p>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
           <Button variant="secondary" disabled={exporting || deleting} onClick={() => void handleExportJson()}>
             <Download className="h-4 w-4" />
             {exporting ? 'Preparing archive…' : 'Export workspace (JSON)'}
@@ -329,11 +329,11 @@ export const SettingsPage: React.FC = () => {
           <p className="mt-1 text-xs text-[var(--muted)]">
             Permanently deletes your {isGuest ? 'local guest workspace' : 'account, resumes, versions, saved career records, and job match history'}. This cannot be undone.
           </p>
-          <div className="mt-3 flex flex-wrap gap-4 text-sm underline">
+          <div className="mt-4 flex flex-wrap gap-4 text-sm underline">
             <a href="/cookies">Cookie settings</a>
             <a href="/contact?request=deletion">Request data deletion</a>
           </div>
-          <Button variant="danger" size="sm" className="mt-3" disabled={exporting || deleting} onClick={() => setDeleteOpen(true)}>
+          <Button variant="danger" size="sm" className="mt-4" disabled={exporting || deleting} onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-4 w-4" />
             {isGuest ? 'Erase guest data' : 'Delete account & data'}
           </Button>

@@ -96,7 +96,7 @@ export const ResumeFlowShowcase: React.FC = () => {
           </span>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] p-1">
+        <div className="flex max-sm:w-full max-sm:justify-between items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] p-1">
           {STAGES.map((stage) => {
             const selected = stage.key === activeKey;
             return (
@@ -104,7 +104,7 @@ export const ResumeFlowShowcase: React.FC = () => {
                 key={stage.key}
                 type="button"
                 onClick={() => setActiveKey(stage.key)}
-                className={`relative cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`relative cursor-pointer rounded-lg px-1 sm:px-3 py-2 text-xs font-medium transition-colors ${
                   selected ? 'text-[var(--ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -116,7 +116,7 @@ export const ResumeFlowShowcase: React.FC = () => {
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-1.5">
-                  <span className="font-mono text-[10px] text-[var(--accent)]">{stage.index}</span>
+                  <span className="hidden sm:inline font-mono text-sm text-[var(--accent)]">{stage.index}</span>
                   <span>{stage.label}</span>
                 </span>
               </button>

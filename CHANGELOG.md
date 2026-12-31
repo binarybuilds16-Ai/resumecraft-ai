@@ -4,6 +4,11 @@ All notable changes to **ResumeCraft AI** follow [Semantic Versioning](https://s
 
 ## Unreleased
 
+- Added “Turn Anything Into a Resume” below the homepage headline, animated the preview selector and score ring, and added subtle card transitions with reduced-motion support.
+
+- Introduced four responsive interface type sizes and an 8px layout grid. Updated the public site, workspace, editor controls and shared cards with translucent surfaces and ambient light.
+- Refocused the landing page on building a resume and browsing templates. The sample health indicator uses the existing health checks.
+- Fixed narrow-screen template previews and mobile workspace navigation. Show optimization shortcuts only when a resume exists.
 - Added lightweight GPU-composited UI/UX & motion upgrade: selective header glassmorphism, subtle `.rc-hero-grid` texture, `ScrollProgressBar`, `InteractiveTiltCard` (desktop-only CSS perspective fallback for 3D), `TabVisibilityGuard` (pauses decorative CSS animations when tab is hidden), and lazy-loaded 2D SVG/Motion `ResumeFlowShowcase` (`7.84 kB` / `2.55 kB` gzip) with zero new runtime dependencies. See [docs/UI_UX_MOTION_UPGRADE.md](docs/UI_UX_MOTION_UPGRADE.md).
 - Hardened 6-item launch checklist: added per-user rate limits on billing verify/restore endpoints (`server.ts`), added per-IP rate limit alongside per-account limit on Admin TOTP OTP (`server/adminRoutes.ts`), added deduplicated `80% / 95% / 100%` daily `ai_budget_alert` logs (`server/aiGateway.ts`), and aligned frontend upload limits to `10 MB` (`documentExtractor.ts`, `fileParser.ts`).
 - Closed Pro template export bypasses in `BuilderPage.tsx`, `ApplicationsPage.tsx`, and `PublicPortfolioPage.tsx` (falls back to `minimal` for public Free PDFs), added Free attribution footer to cover letter DOCX exports (`CareerToolsPage.tsx`), sanitized AI-draft links via `sanitizeExternalUrl()`, and fixed contact-line leak into offline `Summary` fallback (`documentExtractor.ts`).

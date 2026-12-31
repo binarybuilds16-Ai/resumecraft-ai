@@ -258,7 +258,7 @@ export const BulletEditorList: React.FC<BulletEditorListProps> = ({
                   const lacksMetric = !/\d/.test(trimmed);
                   if (!weak && !lacksMetric) return null;
                   return (
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[var(--line)]/60 pt-2 text-[11px] text-[var(--muted)]">
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[var(--line)]/60 pt-2 text-sm text-[var(--muted)]">
                       {weak && (
                         <>
                           <span className="font-medium text-[var(--ink)]">Stronger opener:</span>
@@ -275,7 +275,7 @@ export const BulletEditorList: React.FC<BulletEditorListProps> = ({
                                   )
                                 );
                               }}
-                              className="cursor-pointer rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-ink)] transition-colors hover:border-[var(--accent)]"
+                              className="cursor-pointer rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-sm font-medium text-[var(--accent-ink)] transition-colors hover:border-[var(--accent)]"
                             >
                               {verb}
                             </button>

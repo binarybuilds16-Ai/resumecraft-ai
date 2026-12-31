@@ -137,7 +137,7 @@ const DashboardResumeCard = React.memo<DashboardResumeCardProps>(({
                       onCloseMenu();
                       onRename(resume);
                     }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
                   >
                     <Edit3 className="h-4 w-4 text-[var(--muted)]" />
                     Rename
@@ -148,7 +148,7 @@ const DashboardResumeCard = React.memo<DashboardResumeCardProps>(({
                       onCloseMenu();
                       onDuplicate(resume);
                     }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
                   >
                     <Copy className="h-4 w-4 text-[var(--muted)]" />
                     Duplicate
@@ -159,7 +159,7 @@ const DashboardResumeCard = React.memo<DashboardResumeCardProps>(({
                       onCloseMenu();
                       onHealth(resume.id);
                     }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
                   >
                     <FileCheck2 className="h-4 w-4 text-[var(--muted)]" />
                     Resume Health
@@ -170,7 +170,7 @@ const DashboardResumeCard = React.memo<DashboardResumeCardProps>(({
                       onCloseMenu();
                       onMatch(resume.id);
                     }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
                   >
                     <Target className="h-4 w-4 text-[var(--muted)]" />
                     Job Match
@@ -182,7 +182,7 @@ const DashboardResumeCard = React.memo<DashboardResumeCardProps>(({
                       onCloseMenu();
                       onDelete(resume);
                     }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--danger)] transition-colors hover:bg-[var(--danger-soft)]"
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-2 text-left text-sm text-[var(--danger)] transition-colors hover:bg-[var(--danger-soft)]"
                   >
                     <Trash2 className="h-4 w-4" />
                     Delete
@@ -368,7 +368,7 @@ export const DashboardPage: React.FC = () => {
               : `${resumes.length} resume${resumes.length === 1 ? '' : 's'} synced to your account`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        {resumes.length > 0 && <div className="flex flex-wrap items-center gap-4">
           <Button variant="secondary" onClick={() => navigate('/create')}>
             <Upload className="h-4 w-4" />
             Paste, upload or voice
@@ -382,14 +382,14 @@ export const DashboardPage: React.FC = () => {
             <Plus className="h-4 w-4" />
             New resume
           </Button>
-        </div>
+        </div>}
       </div>
 
       {/* Continue Working Draft Banner */}
       {!loadingList && lastWorkedResume && (
         <Card
           glass
-          className="mt-6 flex flex-wrap items-center justify-between gap-4 border-[var(--accent)]/35 bg-[var(--accent-soft)]/25 p-5"
+          className="mt-6 flex flex-wrap items-center justify-between gap-4 border-[var(--accent)]/35 bg-[var(--accent-soft)]/25 p-6"
         >
           <div className="min-w-0 flex-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.06em] text-[var(--accent-ink)] uppercase">
@@ -427,7 +427,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* Search & Sort Bar */}
       {resumes.length > 0 && (
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative max-w-sm flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
             <Input
@@ -453,9 +453,9 @@ export const DashboardPage: React.FC = () => {
       {/* States */}
       <div className="mt-8">
         {loadingList ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((n) => (
-              <Card key={n} className="p-5 space-y-4">
+              <Card key={n} className="p-6 space-y-4">
                 <SkeletonBlock className="h-52 w-full rounded-xl" />
                 <SkeletonBlock className="h-5 w-2/3" />
                 <SkeletonBlock className="h-4 w-1/2" />
@@ -479,16 +479,16 @@ export const DashboardPage: React.FC = () => {
         ) : resumes.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-6 w-6" />}
-            title="Create your first ATS-safe resume"
-            description="Start from 50 recruiter-tested templates (Minimal, Concise, Detailed, Executive, Technical, Clinical, and 13 Photo layouts), or paste, upload, scan, or speak your background."
+            title="Create your first resume"
+            description="Bring an existing draft or choose from 50 templates to build a resume from scratch."
             action={
-              <div className="flex flex-wrap justify-center gap-3">
-                <Button onClick={() => navigate('/create')}>
+              <div className="flex flex-wrap justify-center gap-4">
+                <Button variant="accent" onClick={() => navigate('/create')}>
                   <Plus className="h-4 w-4" />
-                  Build from text / file / voice
+                  Build my resume
                 </Button>
                 <Button variant="secondary" onClick={() => setCreateOpen(true)}>
-                  Choose template manually
+                  Choose a template
                 </Button>
               </div>
             }
@@ -498,7 +498,7 @@ export const DashboardPage: React.FC = () => {
             No resumes match "{search}".
           </div>
         ) : (
-          <StaggerGroup immediate staggerDelay={0.035} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <StaggerGroup immediate staggerDelay={0.035} className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((resume) => (
               <StaggerItem key={resume.id} y={8}>
                 <DashboardResumeCard
@@ -564,7 +564,7 @@ export const DashboardPage: React.FC = () => {
             />
           </div>
 
-          <label className="flex items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-3 text-sm text-[var(--ink)]">
+          <label className="flex items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4 text-sm text-[var(--ink)]">
             <input
               type="checkbox"
               checked={useSampleData}
@@ -573,7 +573,7 @@ export const DashboardPage: React.FC = () => {
             <span>Pre-fill with realistic sample content (easy to edit and replace)</span>
           </label>
 
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex justify-end gap-4 pt-2">
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>

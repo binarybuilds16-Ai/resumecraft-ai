@@ -1,0 +1,231 @@
+/* Interface scale. Resume sheets use document-specific, inline print sizes. */
+:root {
+  --ui-label: .875rem;
+  --ui-body: 1rem;
+  --ui-heading: 2rem;
+  --ui-display: 5rem;
+  --unit: .5rem;
+  --pane: color-mix(in srgb, var(--surface) 76%, transparent);
+  --edge: rgb(255 255 255 / 82%);
+  --glow: rgb(95 203 160 / 34%);
+  --light: rgb(250 211 137 / 32%);
+  --depth: 0 24px 64px -32px rgb(15 70 53 / 36%), 0 8px 24px -16px rgb(11 58 46 / 18%);
+}
+.dark {
+  --pane: rgb(24 32 36 / 78%);
+  --edge: rgb(255 255 255 / 15%);
+  --glow: rgb(27 156 120 / 32%);
+  --light: rgb(173 120 49 / 19%);
+  --depth: 0 24px 64px -24px rgb(0 0 0 / 60%);
+}
+@media (max-width: 72rem) {
+  :root { --ui-display: 4rem; }
+}
+@media (max-width: 40rem) {
+  :root { --ui-heading: 1.5rem; --ui-display: 3rem; }
+}
+@media (max-width: 23rem) {
+  :root { --ui-display: 2.5rem; }
+}
+@media screen {
+  .rc-public, .rc-workspace {
+    background-image: radial-gradient(ellipse 64% 560px at 88% 0%, color-mix(in srgb,var(--glow) 42%,transparent), transparent);
+  }
+  .rc-public:has(.rc-hero-grid) { background-image: none; }
+  .rc-card { box-shadow: 0 8px 32px -24px rgb(17 48 35 / 30%); }
+  .rc-workspace .rc-card { background-color: color-mix(in srgb, var(--surface) 88%, transparent); }
+  .rc-workspace > aside { background-color: var(--pane); }
+  .glass-surface, .glass-nav, .glass-app-bar {
+    background: var(--surface);
+    box-shadow: inset 0 1px 0 var(--edge), var(--depth);
+  }
+  .glass-nav, .glass-app-bar { box-shadow: inset 0 1px 0 var(--edge); }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-surface, .glass-nav, .glass-nav.is-scrolled, .glass-app-bar, .glass-app-bar.is-scrolled {
+      background: linear-gradient(135deg, rgb(255 255 255 / 6%), transparent 75%), var(--pane);
+      -webkit-backdrop-filter: saturate(135%) blur(24px);
+      backdrop-filter: saturate(135%) blur(24px);
+    }
+  }
+  .rc-consent {
+    position: fixed;
+    z-index: 45;
+    inset: auto 16px 16px;
+    max-width: 960px;
+    margin-inline: auto;
+    border-radius: 24px;
+    border: 1px solid var(--edge);
+    background-color: color-mix(in srgb, var(--surface) 94%, transparent);
+    max-height: 40dvh;
+    overflow: auto;
+  }
+  .rc-consent > div > div:first-child { flex: 1 1 320px; }
+  .rc-consent strong { display: block; margin-bottom: 4px; }
+  .rc-consent p { line-height: 1.5; }
+  .rc-consent button:hover { background-color: var(--accent-soft); }
+  body:has(.rc-consent) { padding-bottom: 144px; }
+  html:has(.rc-consent) { scroll-padding-bottom: 152px; }
+}
+.hero-ambient-wash {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 48% 78% at 91% 22%, var(--light), transparent 72%),
+    radial-gradient(ellipse 48% 86% at 69% 70%, var(--glow), transparent 78%),
+    radial-gradient(ellipse 36% 70% at 1% 12%, color-mix(in srgb, var(--glow) 35%,transparent), transparent 95%);
+}
+.rc-contours {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
+  fill: none; stroke: var(--accent); opacity: .12; pointer-events: none;
+}
+.rc-hero-grid {
+  max-width: 1152px; margin-inline: auto;
+  padding: 80px 24px 88px;
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: center; gap: 48px;
+}
+.rc-eyebrow {
+  display: inline-flex; align-items: center; gap: var(--unit);
+  font-size: var(--ui-label); font-weight: 700; letter-spacing: .12em;
+  color: var(--accent-ink); text-transform: uppercase;
+}
+.rc-display {
+  font-size: var(--ui-display); line-height: 1; font-weight: 500;
+  letter-spacing: -.055em; margin: 24px 0 32px;
+}
+.rc-display em { position: relative; color: var(--accent); font-weight: 400; }
+.rc-display svg { position: absolute; width: 104%; height: .24em; left: -1%; bottom: -.09em; color: #65b69a; }
+.rc-hero-tagline {
+  margin-bottom: 8px; color: var(--ink); font-size: var(--ui-body);
+  font-weight: 700; line-height: 1.5; letter-spacing: -.015em;
+}
+.rc-hero-summary {
+  max-width: 440px; font-size: var(--ui-body);
+  line-height: 1.75; color: var(--muted);
+}
+.rc-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 32px; }
+.rc-hero-actions > button { box-shadow: 0 8px 24px -8px rgb(15 107 79 / 38%); }
+.rc-template-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 24px; min-height: 56px; border-radius: 32px; font-weight: 500;
+  background: var(--pane); border: 1px solid var(--line-strong);
+}
+.rc-template-link:hover { border-color: var(--accent); }
+.rc-preview-stage { position: relative; margin: 0 16px; min-width: 0; }
+.rc-preview-frame {
+  border: 1px solid var(--edge); padding: 16px 24px; border-radius: 32px;
+  background-color: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+.rc-preview-toolbar, .rc-switch { display: flex; align-items: center; gap: 8px; }
+.rc-preview-toolbar { justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; }
+.rc-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #169969; box-shadow: 0 0 0 4px rgb(22 153 105 / 13%); }
+.rc-switch {
+  background: color-mix(in srgb, var(--ink) 6%,transparent);
+  padding: 4px; border-radius: 24px; gap: 0;
+}
+.rc-switch button {
+  position: relative; cursor: pointer; min-height: 32px; padding-inline: 12px;
+  font-size: var(--ui-label); font-weight: 500; color: var(--muted); border-radius: 24px;
+}
+.rc-switch button:hover { color: var(--ink); }
+.rc-switch button[aria-pressed=true] { color: var(--ink); }
+.rc-switch-pill {
+  position: absolute; inset: 0; border-radius: 24px; pointer-events: none;
+  background: var(--surface); box-shadow: 0 2px 8px rgb(20 40 30 / 10%);
+}
+.rc-preview-paper {
+  border-radius: 12px; overflow: hidden; background: white;
+  box-shadow: 0 8px 24px -8px rgb(48 81 60 / 18%), 0 0 0 1px rgb(20 30 35 / 6%);
+}
+.rc-sample-sheet { height: 400px; mask-image: linear-gradient(black 88%, transparent); }
+.rc-health-float {
+  position: absolute; right: -48px; bottom: 96px;
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 24px; border-radius: 24px; border: 1px solid var(--edge);
+  box-shadow: var(--depth), 0 4px 24px rgb(13 56 39 / 12%);
+}
+.rc-health-float svg { color: var(--accent-ink); }
+.dark .rc-health-float { background-color: rgb(20 27 31 / 92%); }
+.rc-input-strip { border-block: 1px solid var(--line); background: var(--pane); }
+.rc-input-strip > div {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 1152px; margin-inline: auto; padding: 32px 24px; gap: 16px;
+}
+.rc-input-strip span { display: inline-flex; align-items: center; gap: 8px; font-size: var(--ui-label); color: var(--muted); }
+.rc-input-strip span:first-child { color: var(--ink); }
+.rc-input-strip svg { color: var(--accent); }
+@media (max-width: 75rem) {
+  .rc-health-float { right: -24px; }
+  .rc-preview-stage { margin-inline: 0; }
+  .rc-hero-grid { padding-inline: 32px; }
+}
+@media (max-width: 63.99rem) {
+  .rc-hero-grid { grid-template-columns: 1fr; max-width: 624px; padding: 56px 24px; }
+  .rc-hero-copy { text-align: center; }
+  .rc-hero-summary { margin-inline: auto; }
+  .rc-hero-actions, .rc-hero-copy p { justify-content: center; }
+  .rc-input-strip > div { flex-wrap: wrap; justify-content: center; gap: 16px 32px; }
+  .rc-contours { top: 36%; height: 64%; }
+}
+@media (max-width: 40rem) {
+  .rc-hero-grid { padding: 48px 16px; gap: 40px; }
+  .rc-display { margin: 16px 0 24px; }
+  .rc-hero-summary { line-height: 1.5; }
+  .rc-hero-actions { gap: 8px; margin-top: 24px; }
+  .rc-hero-actions > * { min-height: 48px; font-size: var(--ui-label); padding: 8px 16px; }
+  .rc-preview-frame { padding: 16px; border-radius: 24px; }
+  .rc-preview-toolbar > span { display: none; }
+  .rc-switch, .rc-switch button { flex: 1; white-space: nowrap; }
+  .rc-switch button { padding-inline: 8px; min-height: 40px; }
+  .rc-sample-sheet { height: 304px; }
+  .rc-health-float { padding: 8px 16px; right: -8px; bottom: 72px; gap: 8px; border-radius: 16px; }
+  .rc-health-float svg { width: 40px; height: 40px; }
+  .rc-input-strip > div { display: grid; grid-template-columns: repeat(2,1fr); padding: 24px 16px; gap: 16px; }
+  .rc-consent { inset: auto 8px 8px; border-radius: 16px; }
+  .rc-consent > div > div:last-child { width: 100%; }
+  .rc-consent button { flex: 1; padding-inline: 8px; }
+  body:has(.rc-consent) { padding-bottom: 232px; }
+  html:has(.rc-consent) { scroll-padding-bottom: 240px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface, .glass-nav, .glass-app-bar, .rc-preview-frame { background: var(--surface); backdrop-filter: none; }
+}
+
+/* Homepage motion stays independent of the document and native scroll input. */
+@keyframes rc-ink-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes rc-card-arrival {
+  from { translate: 0 12px; }
+  to { translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rc-display svg { animation: rc-ink-reveal .55s .15s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .rc-health-float circle { transition: stroke-dashoffset .48s ease-out; }
+  .rc-switch button { transition: color .18s ease; }
+  .rc-hero-actions svg, .rc-preview-frame a svg { transition: transform .24s ease-out; }
+  .rc-template-link { transition: border-color .2s, box-shadow .24s, transform .2s; }
+  .rc-template-link:active { transform: scale(.98); }
+  .rc-home .card-interactive { transition-duration: .32s; }
+  .rc-home .card-interactive:focus-within {
+    box-shadow: var(--shadow-card-hover); border-color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rc-hero-actions button:hover svg, .rc-preview-frame a:hover svg { transform: translateX(3px); }
+    .rc-template-link:hover svg { transform: rotate(-8deg); }
+    .rc-template-link:hover { box-shadow: var(--shadow-card-hover); }
+    .rc-home .card-interactive:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .rc-home .cv-section .rc-card {
+      animation: rc-card-arrival linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}

@@ -82,7 +82,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
             className="glass-surface absolute right-0 z-30 mt-2 max-h-[calc(100vh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--line)] p-1.5 shadow-xl"
           >
             {isLayoutLocked && (
-              <div className="mb-1.5 rounded-xl border border-[#0F766E]/35 bg-[#0F766E]/10 px-3 py-2.5 text-[11px]">
+              <div className="mb-1.5 rounded-xl border border-[#0F766E]/35 bg-[#0F766E]/10 px-3 py-2.5 text-sm">
                 <div className="flex items-center gap-1.5 font-semibold text-[var(--ink)]">
                   <Crown className="h-3.5 w-3.5 text-[#0F766E]" />
                   <span>Pro Template Selected</span>
@@ -128,7 +128,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
                 <FileText className="h-4 w-4 text-[var(--accent)]" />
                 <span>
                   <div className="font-medium">Download PDF (.pdf)</div>
-                  <div className="text-[11px] text-[var(--muted)]">Layout-matched, selectable text</div>
+                  <div className="text-sm text-[var(--muted)]">Layout-matched, selectable text</div>
                 </span>
               </span>
               {isLayoutLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />}
@@ -145,7 +145,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
                 <FileText className="h-4 w-4 text-[#2563EB]" />
                 <span>
                   <div className="font-medium">Download Word (.docx)</div>
-                  <div className="text-[11px] text-[var(--muted)]">
+                  <div className="text-sm text-[var(--muted)]">
                     {isPro ? 'Editable unlocked · tabs, tables & photo' : 'Read-only + mark on Free (Pro unlocks editing)'}
                   </div>
                 </span>
@@ -164,7 +164,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
                 <FileCode2 className="h-4 w-4 text-[var(--muted)]" />
                 <span>
                   <div className="font-medium">Download Plain Text (.txt)</div>
-                  <div className="text-[11px] text-[var(--muted)]">ATS-pure clean text file</div>
+                  <div className="text-sm text-[var(--muted)]">ATS-pure clean text file</div>
                 </span>
               </span>
               {isLayoutLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />}
@@ -181,7 +181,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
                 <Globe className="h-4 w-4 text-[var(--accent)]" />
                 <span>
                   <div className="font-medium">Download Web HTML (.html)</div>
-                  <div className="text-[11px] text-[var(--muted)]">Self-contained printable page</div>
+                  <div className="text-sm text-[var(--muted)]">Self-contained printable page</div>
                 </span>
               </span>
               {isLayoutLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />}
@@ -195,7 +195,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
               <Download className="h-4 w-4 text-[var(--muted)]" />
               <div>
                 <div className="font-medium">Download JSON Backup (.json)</div>
-                <div className="text-[11px] text-[var(--muted)]">Portable structured backup</div>
+                <div className="text-sm text-[var(--muted)]">Portable structured backup</div>
               </div>
             </button>
             {onCopyPlainText && (
@@ -210,7 +210,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
                   <Copy className="h-4 w-4 text-[var(--accent)]" />
                   <span>
                     <div className="font-medium">Copy Plain Text (ATS)</div>
-                    <div className="text-[11px] text-[var(--muted)]">Paste straight into ATS forms</div>
+                    <div className="text-sm text-[var(--muted)]">Paste straight into ATS forms</div>
                   </span>
                 </span>
                 {isLayoutLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />}
@@ -230,7 +230,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
                 <Printer className="h-4 w-4 text-[var(--muted)]" />
                 <span>
                   <div className="font-medium">Print / Save PDF</div>
-                  <div className="text-[11px] text-[var(--muted)]">Browser print layout</div>
+                  <div className="text-sm text-[var(--muted)]">Browser print layout</div>
                 </span>
               </span>
               {isLayoutLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />}
@@ -238,7 +238,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
 
             <div className="my-1 border-t border-[var(--line)]" />
             {isPro ? (
-              <div className="flex items-center gap-2 rounded-xl bg-[var(--accent-soft)]/50 px-3 py-2 text-[11px] font-medium text-[var(--accent-ink)]">
+              <div className="flex items-center gap-2 rounded-xl bg-[var(--accent-soft)]/50 px-3 py-2 text-sm font-medium text-[var(--accent-ink)]">
                 <Crown className="h-3.5 w-3.5 shrink-0" />
                 <span>Pro Active · Watermark-free editable exports</span>
               </div>
@@ -249,7 +249,7 @@ export const BuilderExportMenu: React.FC<BuilderExportMenuProps> = ({
                   setOpen(false);
                   onUpgrade();
                 }}
-                className="flex w-full cursor-pointer items-start gap-2 rounded-xl bg-[var(--surface-subtle)] px-3 py-2 text-left text-[11px] transition-colors hover:bg-[var(--accent-soft)]/60"
+                className="flex w-full cursor-pointer items-start gap-2 rounded-xl bg-[var(--surface-subtle)] px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--accent-soft)]/60"
               >
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                 <div>

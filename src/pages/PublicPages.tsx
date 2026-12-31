@@ -19,10 +19,10 @@ export const PricingPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="text-[13px] font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
+        <p className="text-sm font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
           Pricing
         </p>
-        <h1 className="mt-3 font-display text-4xl font-normal tracking-[-0.02em] text-[var(--ink)] sm:text-[42px]">
+        <h1 className="mt-4 font-display text-4xl font-normal tracking-[-0.02em] text-[var(--ink)] sm:text-3xl">
           Start free. Upgrade when you&apos;re ready.
         </h1>
         <p className="mt-4 text-base text-[var(--muted)]">
@@ -42,7 +42,7 @@ export const PricingPage: React.FC = () => {
                 </span>
                 <span className="text-sm text-[var(--muted)]">/ month</span>
               </div>
-              <ul className="mt-6 space-y-3 text-sm text-[var(--muted)]">
+              <ul className="mt-6 space-y-4 text-sm text-[var(--muted)]">
                 {[
                   '36 core templates (Minimal, Fresher, Academic, Technical & Photo) + 14 ATS fonts',
                   'Branded PDF, restricted Word (.docx), Plain Text & HTML exports',
@@ -69,7 +69,7 @@ export const PricingPage: React.FC = () => {
             glass
             className="relative flex h-full flex-col justify-between border-[#0F766E] p-8 ring-1 ring-[#0F766E]/15"
           >
-            <span className="absolute top-6 right-6 rounded-full bg-[#0F766E] px-3 py-1 text-[11px] font-semibold tracking-[0.04em] text-white uppercase">
+            <span className="absolute top-6 right-6 rounded-full bg-[#0F766E] px-4 py-1 text-sm font-semibold tracking-[0.04em] text-white uppercase">
               Most Popular
             </span>
             <div>
@@ -84,7 +84,7 @@ export const PricingPage: React.FC = () => {
               <div className="mt-6 text-xs font-semibold tracking-[0.04em] text-[var(--ink)] uppercase">
                 Everything in Free, plus:
               </div>
-              <ul className="mt-3.5 space-y-3 text-sm text-[var(--muted)]">
+              <ul className="mt-3.5 space-y-4 text-sm text-[var(--muted)]">
                 {[
                   'Watermark-free PDF, Word (.docx), HTML & Plain Text downloads',
                   'Editable unlocked Word (.docx) files with zero document restrictions',
@@ -128,19 +128,19 @@ export const TemplatesGalleryPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
       <div className="max-w-2xl">
-        <p className="text-[13px] font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
+        <p className="text-sm font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
           Template Gallery · {ALL_TEMPLATE_IDS.length} Designs
         </p>
-        <h1 className="mt-3 font-display text-4xl font-normal tracking-[-0.02em] text-[var(--ink)]">
-          50 structured templates — from minimal one-pagers to photo &amp; sidebar layouts.
+        <h1 className="mt-4 font-display text-4xl font-normal tracking-[-0.02em] text-[var(--ink)]">
+          Find your resume layout
         </h1>
-        <p className="mt-3 text-base text-[var(--muted)]">
-          Every template shares one unified layout engine, so your PDF, Word (.docx), Plain Text (.txt), and HTML exports stay cleanly aligned with zero scattered text.
+        <p className="mt-4 text-base text-[var(--muted)]">
+          Filter by style, compare layouts, and preview a sample before you start.
         </p>
       </div>
 
       {/* Fast Searchable & Categorized 50-Template Picker */}
-      <div className="mt-8 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5">
+      <div className="glass-surface mt-8 rounded-3xl border border-[var(--line)] p-4 sm:p-6">
         <TemplatePickerGrid
           selectedId={selected}
           onSelect={(tid) => setSelected(tid)}
@@ -148,7 +148,7 @@ export const TemplatesGalleryPage: React.FC = () => {
         />
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <Card glass className="sticky top-24 p-6">
             <div className="flex items-center justify-between gap-2">
@@ -156,7 +156,7 @@ export const TemplatesGalleryPage: React.FC = () => {
                 {activeDef.category}
               </span>
               {activeDef.hasPhoto && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-ink)]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-sm font-medium text-[var(--accent-ink)]">
                   <Camera className="h-3 w-3" />
                   Photo layout
                 </span>
@@ -168,20 +168,20 @@ export const TemplatesGalleryPage: React.FC = () => {
             <p className="mt-1 text-xs font-medium text-[var(--muted)]">{activeDef.audience}</p>
             <p className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">{activeDef.summary}</p>
 
-            <div className="mt-5 space-y-1.5 border-t border-[var(--line)] pt-4 text-xs text-[var(--muted)]">
+            <div className="mt-6 space-y-1.5 border-t border-[var(--line)] pt-4 text-xs text-[var(--muted)]">
               <div>Layout family: <strong className="text-[var(--ink)]">{activeDef.layout}</strong></div>
               <div>Default font: <strong className="text-[var(--ink)]">{activeDef.defaultFont}</strong></div>
               <div>Header alignment: <strong className="text-[var(--ink)]">{activeDef.headerAlign}</strong></div>
               <div>Exports: <strong className="text-[var(--ink)]">PDF · Word (.docx) · Plain Text (.txt)</strong></div>
             </div>
 
-            <Button className="mt-6 w-full" onClick={handleUseTemplate}>
+            <Button className="mt-6 w-full whitespace-normal!" onClick={handleUseTemplate}>
               Start with {activeDef.name}
             </Button>
           </Card>
         </div>
 
-        <div className="preview-contain rounded-[20px] border border-[var(--line)] bg-[var(--surface-subtle)] p-4 sm:p-6 lg:col-span-8">
+        <div className="preview-contain min-w-0 rounded-[20px] border border-[var(--line)] bg-[var(--surface-subtle)] p-4 sm:p-6 lg:col-span-8">
           <motion.div
             key={selected}
             initial={{ opacity: 0.4, y: 6 }}
@@ -240,17 +240,17 @@ export const ContactPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
-      <p className="text-[13px] font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
+      <p className="text-sm font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
         Contact
       </p>
       <h1 className="mt-2 font-display text-4xl font-normal text-[var(--ink)]">{subject}</h1>
-      <p className="mt-3 text-base text-[var(--muted)]">
+      <p className="mt-4 text-base text-[var(--muted)]">
         Use your account email. Do not include passwords, payment details or identity documents.
       </p>
 
-      {request === 'deletion' && <Link to="/app/settings" className="mt-3 inline-block underline">Delete your account or clear guest data in Settings</Link>}
+      {request === 'deletion' && <Link to="/app/settings" className="mt-4 inline-block underline">Delete your account or clear guest data in Settings</Link>}
       {import.meta.env.VITE_SUPPORT_EMAIL && (
-        <p className="mt-3">Email <a className="underline" href={`mailto:${import.meta.env.VITE_SUPPORT_EMAIL}`}>{import.meta.env.VITE_SUPPORT_EMAIL}</a></p>
+        <p className="mt-4">Email <a className="underline" href={`mailto:${import.meta.env.VITE_SUPPORT_EMAIL}`}>{import.meta.env.VITE_SUPPORT_EMAIL}</a></p>
       )}
       <Card className="mt-8 p-6 sm:p-8">
         {sentTicketId ? (
@@ -318,10 +318,10 @@ export const NotFoundPage: React.FC = () => (
   <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-24 text-center">
     <div className="font-mono text-sm font-medium text-[var(--accent)]">404</div>
     <h1 className="mt-2 font-display text-4xl font-normal text-[var(--ink)]">Page not found</h1>
-    <p className="mt-3 text-base text-[var(--muted)]">
+    <p className="mt-4 text-base text-[var(--muted)]">
       The link you followed doesn’t match any page on ResumeCraft AI.
     </p>
-    <div className="mt-8 flex gap-3">
+    <div className="mt-8 flex gap-4">
       <Link to="/">
         <Button>Back to home</Button>
       </Link>

@@ -199,7 +199,7 @@ export const UpgradePage: React.FC = () => {
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[13px] font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
+          <p className="text-sm font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
             Plans &amp; Pro Suite
           </p>
           <h1 className="mt-2 font-display text-3xl font-normal tracking-[-0.02em] text-[var(--ink)] sm:text-4xl">
@@ -275,7 +275,7 @@ export const UpgradePage: React.FC = () => {
                 Free Tier
               </span>
               {activePlan === 'free' && (
-                <span className="rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--ink)]">
+                <span className="rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-sm text-[var(--ink)]">
                   Current plan
                 </span>
               )}
@@ -318,7 +318,7 @@ export const UpgradePage: React.FC = () => {
 
         {/* Pro Plan */}
         <Card className="relative flex flex-col justify-between border-[#0F766E] p-7 ring-1 ring-[#0F766E]/15">
-          <span className="absolute top-6 right-6 rounded-full bg-[#0F766E] px-3 py-1 text-[11px] font-semibold tracking-[0.04em] text-white uppercase">
+          <span className="absolute top-6 right-6 rounded-full bg-[#0F766E] px-3 py-1 text-sm font-semibold tracking-[0.04em] text-white uppercase">
             Most Popular
           </span>
           <div>
@@ -326,7 +326,7 @@ export const UpgradePage: React.FC = () => {
               <span className="text-xs font-semibold tracking-[0.06em] text-[#0F766E] uppercase">
                 Pro Suite
               </span>
-              <span className="font-mono text-[11px] text-[var(--muted)]">
+              <span className="font-mono text-sm text-[var(--muted)]">
                 {activePlan === 'pro' ? '· Active' : `· +${proPack.creditsGranted} credits`}
               </span>
             </div>
@@ -339,7 +339,7 @@ export const UpgradePage: React.FC = () => {
               </span>
               <span className="text-xs text-[var(--muted)]">/ month ({proPack.durationDays} days)</span>
             </div>
-            <div className="mt-5 text-[11px] font-semibold tracking-[0.04em] text-[var(--ink)] uppercase">
+            <div className="mt-5 text-sm font-semibold tracking-[0.04em] text-[var(--ink)] uppercase">
               Everything in Free, plus:
             </div>
             <ul className="mt-3 space-y-2.5 text-xs text-[var(--muted)]">

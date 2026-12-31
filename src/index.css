@@ -1,4 +1,17 @@
 @import "tailwindcss";
+@import "./interface.css";
+
+@theme inline {
+  --text-xs: var(--ui-label);
+  --text-sm: var(--ui-label);
+  --text-base: var(--ui-body);
+  --text-lg: var(--ui-body);
+  --text-xl: var(--ui-body);
+  --text-2xl: var(--ui-heading);
+  --text-3xl: var(--ui-heading);
+  --text-4xl: var(--ui-heading);
+  --text-5xl: var(--ui-display);
+}
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -338,34 +351,7 @@ article[id] {
   scroll-margin-top: 84px;
 }
 
-/* Selective Glassmorphism with solid-background fallback */
-.glass-nav {
-  background-color: var(--bg);
-  transition: background-color var(--dur-base) var(--ease-smooth),
-    border-color var(--dur-base) var(--ease-smooth),
-    box-shadow var(--dur-base) var(--ease-smooth);
-}
-
-.glass-nav.is-scrolled {
-  background-color: color-mix(in srgb, var(--bg) 96%, transparent);
-  box-shadow: var(--shadow-nav-scrolled);
-}
-
-.glass-app-bar {
-  background-color: var(--surface);
-  transition: background-color var(--dur-base) var(--ease-smooth),
-    box-shadow var(--dur-base) var(--ease-smooth);
-}
-
-.glass-app-bar.is-scrolled {
-  background-color: color-mix(in srgb, var(--surface) 97%, transparent);
-  box-shadow: var(--shadow-nav-scrolled);
-}
-
-.glass-surface {
-  background-color: var(--surface);
-  box-shadow: var(--shadow-glass);
-}
+.glass-nav.is-scrolled, .glass-app-bar.is-scrolled { box-shadow: var(--shadow-nav-scrolled); }
 
 .glass-overlay {
   background-color: rgba(11, 13, 16, 0.56);
@@ -427,19 +413,6 @@ html.rc-tab-hidden .rc-pulse-dot {
     transform: scaleX(1);
     opacity: 0.7;
   }
-}
-
-/* Restrained ambient hero backdrop glow using existing theme accent (no heavy animation) */
-.hero-ambient-wash {
-  background-image:
-    radial-gradient(640px circle at 14% 12%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 64%),
-    radial-gradient(540px circle at 86% 24%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 62%);
-}
-
-.dark .hero-ambient-wash {
-  background-image:
-    radial-gradient(640px circle at 14% 12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 64%),
-    radial-gradient(540px circle at 86% 24%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 62%);
 }
 
 /* Smooth shimmer skeleton */

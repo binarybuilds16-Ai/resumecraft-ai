@@ -182,7 +182,7 @@ export const PortfolioRenderer: React.FC<{
               </p>
             )}
             {(portfolio.bio || safeResume.content.summary) && (
-              <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--muted)]">
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--muted)]">
                 {portfolio.bio || safeResume.content.summary}
               </p>
             )}
